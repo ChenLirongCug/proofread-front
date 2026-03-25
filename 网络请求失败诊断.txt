@@ -1,0 +1,366 @@
+🔧 Dify API 网络请求失败 - 诊断和解决方案
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+问题分析
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+您遇到的 4 个可能原因：
+
+1. ❌ CORS 跨域问题
+   └─ 浏览器发起的请求被服务器响应头阻止
+
+2. ❌ 混合内容问题  
+   └─ HTTPS (localhost:3000) 请求 HTTP API 被浏览器阻止
+
+3. ❌ 网络连接问题
+   └─ 后端服务未启动或不可达
+
+4. ❌ API 地址错误
+   └─ 代理目标配置不正确
+
+
+🔍 逐步诊断
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+【诊断步骤 1】检查网络连接
+─────────────────────────────
+
+打开 PowerShell，依次运行：
+
+（1）测试与远程后端的连接
+    ping 123.56.67.218
+
+（2）测试 HTTPS 连接
+    curl -k https://www.md-yk.com:4443
+    
+    期望：看到响应（可能是 HTML 或 JSON），不是连接超时
+
+如果 ping 失败或 curl 超时：
+  → 网络连接问题；检查防火墙、路由、DNS
+
+【诊断步骤 2】检查后端 API
+─────────────────────────────
+
+在浏览器中访问：
+  https://localhost:3000
+
+期望：看到 Webpack 欢迎页面（不是错误）
+
+如果无法访问：
+  → Webpack 启动失败；运行 npm run dev-server
+
+
+【诊断步骤 3】查看浏览器网络请求
+─────────────────────────────────
+
+1. 打开 Word 插件
+2. 按 F12 打开开发者工具
+3. 点击 "Network" 标签
+4. 清除现有请求（可选）
+5. 执行审校操作
+6. 查看对 /api/dify/chat-messages 的请求
+
+期望看到的信息：
+  ✓ Request URL: https://localhost:3000/api/dify/chat-messages
+  ✓ Request Method: POST
+  ✓ Status: 200（成功）或 3xx/4xx/5xx（错误）
+  ✓ Response Headers: 应该包含 CORS 头
+
+如果看到 CORS 错误：
+  → Response Headers 中缺少:
+     Access-Control-Allow-Origin
+     Access-Control-Allow-Methods
+     Access-Control-Allow-Headers
+
+
+【诊断步骤 4】检查响应头
+──────────────────────────
+
+在 Network 标签中点击请求，查看 "Response Headers"
+
+应该包含：
+  ✓ access-control-allow-origin: *
+  ✓ access-control-allow-credentials: true
+  ✓ access-control-allow-methods: GET, POST, OPTIONS, PUT, DELETE
+  ✓ access-control-allow-headers: *
+
+如果缺少这些头：
+  → CORS 配置不正确
+
+
+【诊断步骤 5】查看浏览器控制台
+──────────────────────────────
+
+1. 在 Network 标签下按 F12 打开 Console
+2. 查看红色错误信息
+3. 查找任何关于 CORS、混合内容、网络的错误
+
+常见错误信息：
+
+  ❌ "Cross-Origin Request Blocked"
+     → CORS 问题：服务器没有正确配置 CORS 头
+
+  ❌ "Mixed Content: The page was loaded over HTTPS..."
+     → 混合内容：HTTPS 页面请求 HTTP API
+
+  ❌ "Failed to fetch"
+     → 网络连接问题：无法连接到服务器
+
+  ❌ "404 Cannot POST /api/dify/chat-messages"
+     → API 路由不存在：后端没有这个路由
+
+
+✅ 解决方案
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+根据诊断结果选择对应的解决方案：
+
+【解决方案 1】CORS 错误
+─────────────────────
+
+问题：缺少 access-control-allow-origin 等头
+
+解决流程：
+
+第 1 步：检查 webpack.config.js 中的代理配置
+  
+  看这部分是否存在（第 108-127 行）：
+  
+    devServer: {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+      },
+      proxy: [
+        {
+          context: ['/api/auth', '/api/token', '/api/payment', '/api/wxpay', '/api/dify'],
+          target: 'https://www.md-yk.com:4443',
+          changeOrigin: true,
+          secure: false,
+          ...
+        }
+      ]
+    }
+
+第 2 步：检查后端是否正确处理 OPTIONS 请求
+  
+  后端应该在 /api/dify/* 路由前添加 CORS 中间件：
+  
+    app.use(cors({
+      origin: '*',
+      credentials: true,
+      methods: ['GET', 'POST', 'OPTIONS'],
+      allowedHeaders: '*'
+    }));
+
+第 3 步：重启开发服务
+  
+  npm run stop
+  npm run dev-server
+  
+  或
+  
+  npm run start -- desktop --app word
+
+第 4 步：再次测试
+  
+  在浏览器中再次执行审校操作，检查网络请求的状态
+
+
+【解决方案 2】混合内容错误
+──────────────────────────
+
+问题：HTTPS 页面（localhost:3000）请求 HTTP 资源
+
+错误信息：
+  "Mixed Content: The page was loaded over HTTPS but requested 
+   an insecure resource from 'http://...'"
+
+解决方法：
+
+所有 API 请求都必须是 HTTPS：
+
+检查 webpack.config.js 中的代理配置：
+
+  ✓ 正确：target: 'https://www.md-yk.com:4443',
+  ✗ 错误：target: 'http://www.md-yk.com:4443',
+
+检查 src/taskpane/taskpane.ts：
+
+  ✓ 正确：const API_BASE_URL = process.env.NODE_ENV === 'production'
+            ? 'https://www.md-yk.com'
+            : '';  // 开发环境使用相对路径
+
+  ✗ 错误：const API_BASE_URL = process.env.NODE_ENV === 'production'
+            ? 'https://www.md-yk.com'
+            : 'http://localhost:4443';  // HTTP 会导致混合内容错误
+
+确保所有 API 都使用 HTTPS 或相对路径（让 webpack 代理）。
+
+
+【解决方案 3】网络连接问题
+──────────────────────────
+
+问题：无法连接到后端服务
+
+检查：
+
+1. 后端服务是否启动：
+   
+   查看是否有后端服务运行在 4443 或 3001 端口：
+   
+   Windows:
+     netstat -ano | findstr 4443
+     netstat -ano | findstr 3001
+   
+   Linux/Mac:
+     lsof -i :4443
+     lsof -i :3001
+
+2. 防火墙是否阻止：
+   
+   Windows 防火墙中检查是否允许 Node.js 或后端应用的出站连接
+
+3. 网络连接：
+   
+   ping 123.56.67.218
+   
+   如果无响应，可能是：
+   - DNS 解析失败
+   - 网络连接问题
+   - 防火墙阻止
+
+解决：
+
+如果后端未启动：
+  npm run start -- desktop --app word  # 会自动启动后端
+
+或手动启动后端：
+  cd ProofRead-Backend
+  npm run dev
+
+
+【解决方案 4】API 地址错误
+──────────────────────────
+
+问题：后端 API 路由不匹配
+
+检查：
+
+前端请求的端点：
+  /api/dify/chat-messages
+
+后端实现的路由：
+  app.post('/api/dify/chat-messages', ...)
+
+这两个必须完全匹配（包括大小写）。
+
+常见错误：
+
+  ✗ 前端：/api/dify/chat
+  ✗ 前端：/api/Dify/chat-messages
+  ✗ 前端：/api/dify/chat_messages
+
+  ✓ 都应该是：/api/dify/chat-messages
+
+
+🧪 快速测试
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+使用 curl 直接测试 API：
+
+（1）测试本地连接：
+    
+    curl -X POST https://localhost:3000/api/dify/chat-messages \
+      -H "Content-Type: application/json" \
+      -d '{"query":"test","user":"test"}' \
+      -k  # 忽略 SSL 证书验证
+
+（2）测试远程后端：
+    
+    curl -X POST https://www.md-yk.com:4443/api/dify/chat-messages \
+      -H "Content-Type: application/json" \
+      -d '{"query":"test","user":"test"}' \
+      -k
+
+期望响应：
+  ✓ 成功：返回 JSON 数据
+  ✓ 错误：返回错误信息（500、401 等）
+  ✗ 失败：连接超时或无响应
+
+
+📋 完整解决步骤
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. 运行诊断步骤 1-5，确定具体问题
+
+2. 根据问题类型选择对应的解决方案
+
+3. 实施修复：
+   
+   a. 重启开发服务
+      npm run stop
+      npm run start -- desktop --app word
+   
+   b. 清除浏览器缓存
+      Ctrl + Shift + Delete
+      选择"所有"和"全部时间"，点击清除
+   
+   c. 关闭 Word 并重新打开
+
+4. 再次测试：
+   
+   - 打开 Word 插件
+   - 登录
+   - 输入文本并执行审校
+   - 打开 F12 Network 标签检查请求
+
+5. 如果仍有问题，收集诊断信息：
+   
+   - 浏览器 Console 中的完整错误信息
+   - Network 请求的完整请求头和响应
+   - 后端服务的日志输出
+
+
+⚙️ 常见配置检查清单
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+☐ webpack.config.js 中的代理指向 HTTPS
+☐ 代理包含 /api/dify 在内容中
+☐ changeOrigin: true（必须）
+☐ secure: false（允许自签名证书）
+☐ Access-Control-Allow-Origin 响应头设置
+☐ API_BASE_URL 使用相对路径（开发环境）
+☐ 后端 /api/dify/chat-messages 路由存在
+☐ 后端配置了 CORS 中间件
+☐ 后端服务正在运行
+☐ 防火墙允许相关端口的连接
+☐ 浏览器没有混合内容警告
+
+
+📞 收集诊断信息
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+如果按照以上步骤仍无法解决，请收集以下信息用于进一步诊断：
+
+1. webpack.config.js 的代理配置部分（复制完整的 proxy 配置）
+
+2. src/taskpane/taskpane.ts 中的 API_BASE_URL 定义
+
+3. 浏览器 F12 → Network 中的请求信息：
+   - Request URL
+   - Request Method
+   - Status Code
+   - Request Headers (完整)
+   - Response Headers (完整)
+   - Response Body (如有)
+
+4. 浏览器 F12 → Console 中的完整错误信息
+
+5. 后端服务的启动命令和输出日志
+
+6. 运行 curl 测试的完整输出
+
+有了这些信息，我可以更准确地诊断并解决问题。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

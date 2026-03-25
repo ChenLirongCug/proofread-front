@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" 
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" 
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" 
+           xsi:type="TaskPaneApp">
+  
+  <!-- 基本信息 -->
+  <Id>51d7e134-fb87-40e4-ab87-504a1b58d010</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>北京木铎书态信息服务有限责任公司</ProviderName>
+  <DefaultLocale>zh-CN</DefaultLocale>
+  
+  <!-- 应用显示名称 -->
+  <DisplayName DefaultValue="芝麻放大镜"/>
+  
+  <!-- 详细描述（AppSource 要求详细描述，最多 4000 字符） -->
+  <Description DefaultValue="芝麻放大镜是一款基于人工智能技术的智能中文文本审校工具，为 Microsoft Word 用户提供专业的语法、拼写、标点符号、表达方式等方面的智能检查和修改建议。支持全文审校和选中文本审校，帮助您快速发现并修正文档中的错误，提升文档质量和专业性。"/>
+  
+  <!-- 图标 URL -->
+  <IconUrl DefaultValue="https://www.md-yk.com/assets/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://www.md-yk.com/assets/icon-128.png"/>
+  
+  <!-- 必需的合规性链接 -->
+  <SupportUrl DefaultValue="https://www.md-yk.com/support.html"/>
+  
+  <!-- AppDomains：列出所有需要访问的域名 -->
+  <AppDomains>
+    <AppDomain>https://www.md-yk.com</AppDomain>
+    <AppDomain>https://www.md-yk.com</AppDomain>
+  </AppDomains>
+  
+  <!-- 支持的 Office 应用程序 -->
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  
+  <!-- 默认设置 -->
+    <DefaultSettings>
+    <SourceLocation DefaultValue="https://www.md-yk.com/taskpane.html"/>
+  </DefaultSettings>
+  
+  <!-- 权限声明 -->
+  <Permissions>ReadWriteDocument</Permissions>
+  
+  <!-- VersionOverrides：定义功能区按钮和命令 -->
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    
+    <!-- 描述信息（可选，增强 AppSource 展示） -->
+    <Description resid="AppDescription"/>
+    
+    <!-- 必需的合规性链接（在 VersionOverrides 中重复声明） -->
+    <Requirements>
+      <Sets DefaultMinVersion="1.1">
+        <Set Name="WordApi" MinVersion="1.1"/>
+      </Sets>
+    </Requirements>
+    
+    <Hosts>
+      <Host xsi:type="Document">
+        <!-- 桌面版配置 -->
+        <DesktopFormFactor>
+          <!-- 首次运行体验 -->
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          
+          <!-- 命令文件 -->
+          <FunctionFile resid="Commands.Url"/>
+          
+          <!-- 功能区扩展点 -->
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="CommandsGroup">
+                <Label resid="CommandsGroup.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
+                
+                <!-- 任务窗格按钮 -->
+                <Control xsi:type="Button" id="TaskpaneButton">
+                  <Label resid="TaskpaneButton.Label"/>
+                  <Supertip>
+                    <Title resid="TaskpaneButton.SupertipTitle"/>
+                    <Description resid="TaskpaneButton.SupertipDescription"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16"/>
+                    <bt:Image size="32" resid="Icon.32x32"/>
+                    <bt:Image size="80" resid="Icon.80x80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>TaskpaneId1</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    
+    <!-- 资源定义 -->
+    <Resources>
+      <!-- 图标资源 -->
+      <bt:Images>
+        <bt:Image id="Icon.16x16" DefaultValue="https://www.md-yk.com/assets/icon-16.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="https://www.md-yk.com/assets/icon-32.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="https://www.md-yk.com/assets/icon-80.png"/>
+      </bt:Images>
+      
+      <!-- URL 资源 -->
+      <bt:Urls>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.md-yk.com/support.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://www.md-yk.com/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://www.md-yk.com/taskpane.html"/>
+      </bt:Urls>
+      
+      <!-- 短字符串资源（最多 125 字符） -->
+      <bt:ShortStrings>
+        <bt:String id="GetStarted.Title" DefaultValue="欢迎使用芝麻放大镜！"/>
+        <bt:String id="CommandsGroup.Label" DefaultValue="智能审校"/>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="芝麻放大镜"/>
+        <bt:String id="TaskpaneButton.SupertipTitle" DefaultValue="芝麻放大镜审校助手"/>
+      </bt:ShortStrings>
+      
+      <!-- 长字符串资源（最多 250 字符） -->
+      <bt:LongStrings>
+        <bt:String id="AppDescription" DefaultValue="芝麻放大镜是一款基于人工智能技术的智能中文文本审校工具，为您提供专业的语法、拼写、标点符号检查和修改建议，帮助您快速提升文档质量。"/>
+        <bt:String id="GetStarted.Description" DefaultValue="芝麻放大镜已成功加载！点击"开始"选项卡中的"芝麻放大镜"按钮打开审校助手，选中文本后即可开始智能审校。"/>
+        <bt:String id="TaskpaneButton.SupertipDescription" DefaultValue="点击打开芝麻放大镜智能审校助手，对选中的文本或全文进行语法、拼写、标点符号等方面的智能检查。"/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+  
+  <!-- VersionOverrides 1.1（支持更多功能和 Office 版本） -->
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_1">
+    
+    <!-- 描述信息 -->
+    <Description resid="AppDescription"/>
+    
+    <!-- 必需的 API 集 -->
+    <Requirements>
+      <Sets DefaultMinVersion="1.1">
+        <Set Name="WordApi" MinVersion="1.1"/>
+      </Sets>
+    </Requirements>
+    
+    <Hosts>
+      <Host xsi:type="Document">
+        <!-- 桌面版配置 -->
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          
+          <FunctionFile resid="Commands.Url"/>
+          
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="CommandsGroup">
+                <Label resid="CommandsGroup.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
+                
+                <Control xsi:type="Button" id="TaskpaneButton">
+                  <Label resid="TaskpaneButton.Label"/>
+                  <Supertip>
+                    <Title resid="TaskpaneButton.SupertipTitle"/>
+                    <Description resid="TaskpaneButton.SupertipDescription"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16"/>
+                    <bt:Image size="32" resid="Icon.32x32"/>
+                    <bt:Image size="80" resid="Icon.80x80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>TaskpaneId1</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    
+    <!-- 资源定义（与 V1_0 相同，但可以添加更多本地化） -->
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16x16" DefaultValue="https://www.md-yk.com/assets/icon-16.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="https://www.md-yk.com/assets/icon-32.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="https://www.md-yk.com/assets/icon-80.png"/>
+      </bt:Images>
+      
+      <bt:Urls>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.md-yk.com/support.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://www.md-yk.com/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://www.md-yk.com/taskpane.html"/>
+      </bt:Urls>
+      
+      <bt:ShortStrings>
+        <bt:String id="GetStarted.Title" DefaultValue="欢迎使用芝麻放大镜！"/>
+        <bt:String id="CommandsGroup.Label" DefaultValue="智能审校"/>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="芝麻放大镜"/>
+        <bt:String id="TaskpaneButton.SupertipTitle" DefaultValue="芝麻放大镜审校助手"/>
+      </bt:ShortStrings>
+      
+      <bt:LongStrings>
+        <bt:String id="AppDescription" DefaultValue="芝麻放大镜是一款基于人工智能技术的智能中文文本审校工具，为您提供专业的语法、拼写、标点符号检查和修改建议，帮助您快速提升文档质量。"/>
+        <bt:String id="GetStarted.Description" DefaultValue="芝麻放大镜已成功加载！点击"开始"选项卡中的"芝麻放大镜"按钮打开审校助手，选中文本后即可开始智能审校。"/>
+        <bt:String id="TaskpaneButton.SupertipDescription" DefaultValue="点击打开芝麻放大镜智能审校助手，对选中的文本或全文进行语法、拼写、标点符号等方面的智能检查。"/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

@@ -1,0 +1,9 @@
+{
+  "name": "芝麻放大镜",
+  "version": "1.0.0",
+  "type": "Office Web Add-in",
+  "platform": "Word 2016+",
+  "buildDate": "2026-01-27T01:52:29.405Z",
+  "server": "https://www.md-yk.com:4443",
+  "description": "智能审校助手"
+}

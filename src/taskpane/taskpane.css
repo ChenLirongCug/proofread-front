@@ -1,0 +1,380 @@
+.dify-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #e53935;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+.dify-error-list {
+    font-size: 16px;
+    font-weight: 500;
+    margin: 24px 0 0 0;
+    writing-mode: horizontal-tb;
+    direction: ltr;
+}
+.dify-error-text {
+    color: #e53935; /* 错误文本使用红色 */
+
+    #workflow-result {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .workflow-summary {
+        flex: 1 1 auto;
+        color: #666;
+        font-size: 13px;
+        white-space: pre-wrap;
+    }
+    font-size: 14px;
+    font-weight: 500;
+    font-family: SimSun, "Songti SC", "宋体", serif;
+    display: block;
+    line-height: 20px;
+    cursor: pointer; /* 可点击 */
+    text-decoration-line: underline;
+    text-decoration-style: solid; /* 改为红色实线下划线 */
+    text-decoration-color: #e53935;
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    /* 兼容性回退：若不支持 text-decoration-color，可使用边框模拟 */
+    /* border-bottom: 1px solid #e53935; */
+}
+
+.recharge-btn {
+    margin-left: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: #fff;
+    background: #1677ff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 18px;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.recharge-btn:hover {
+    background: #0f6ae6;
+    box-shadow: 0 2px 6px rgba(22, 119, 255, 0.35);
+}
+
+.proofread-btn {
+    margin-left: 8px;
+    padding: 4px 8px;
+    font-size: 13px;
+    color: #ff4d4f;
+    background: transparent;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.proofread-btn:hover {
+    opacity: 0.8;
+}
+
+.proofread-btn:active {
+    opacity: 0.6;
+}
+
+.recharge-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-left: 8px;
+    color: #ff4d4f;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.recharge-link-btn:hover {
+    opacity: 0.8;
+}
+
+.recharge-link-btn:active {
+    opacity: 0.6;
+}
+
+.logout-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-left: 8px;
+    color: #ff4d4f;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.logout-btn:hover {
+    opacity: 0.8;
+}
+
+.logout-btn:active {
+    opacity: 0.6;
+}
+
+/* 建议文本：与 error 字体一致，但无下划线 */
+.dify-suggestion-text {
+    color: #2e7d32; /* 建议文本使用绿色 */
+    font-size: 14px;
+    font-weight: 500;
+    font-family: SimSun, "Songti SC", "宋体", serif;
+    display: block;
+    line-height: 18px;
+    margin-top: 0;
+    cursor: pointer; /* 可点击 */
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    writing-mode: horizontal-tb;
+    direction: ltr;
+}
+.dify-suggestion-text:hover {
+    background: #e8f5e9; /* 淡绿色高亮，提示选中 */
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px #c8e6c9 inset;
+}
+
+/* 说明文本：黑体，字号为建议的一半 */
+.dify-comment-text {
+    color: #000;
+    font-size: 14px; /* 与 suggestions 保持一致 */
+    font-weight: 500;
+    font-family: SimHei, "Heiti SC", "黑体", sans-serif;
+    display: block;
+    line-height: 18px; /* 与 suggestions 保持一致 */
+    margin-top: 2px;
+    writing-mode: horizontal-tb;
+    direction: ltr;
+}
+
+/* 单条 error 的容器：块级 + 上下间距 → 分行展示更清晰 */
+.dify-error-item {
+    display: block;
+    margin: 10px 0;
+    line-height: 1.1;
+}
+.dify-tooltip {
+    position: absolute;
+    background: #fff;
+    color: #222;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    padding: 10px 16px;
+    font-size: 14px;
+    z-index: 9999;
+    min-width: 120px;
+    max-width: 320px;
+    pointer-events: none;
+    transition: background 0.2s;
+}
+.dify-error-text:hover {
+    background: #fffbe6; /* 淡黄色 hover 高亮 */
+    border-radius: 4px;
+}
+/* 
+ * Copyright (c) Microsoft Corporation. All rights reserved. Licensed under the MIT license.
+ * See LICENSE in the project root for license information.
+ */
+
+ html,
+ body {
+     width: 100%;
+     height: 100%;
+     margin: 0;
+     padding: 0;
+ }
+ 
+ ul {
+     margin: 0;
+     padding: 0;
+ }
+ 
+ .ms-welcome__header {
+    padding: 20px;
+    padding-bottom: 30px;
+    padding-top: 100px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    align-items: center;
+ }
+
+ .ms-welcome__main {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-flex-wrap: nowrap;
+    flex-wrap: nowrap;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-flex: 1 0 0;
+    flex: 1 0 0;
+    padding: 10px 20px;
+ }
+ 
+ .ms-welcome__main > h2 {
+     width: 100%;
+     text-align: center;
+ }
+ 
+ .ms-welcome__features {
+     list-style-type: none;
+     margin-top: 20px;
+ }
+ 
+ .ms-welcome__features.ms-List .ms-ListItem {
+     padding-bottom: 20px;
+     display: -webkit-flex;
+     display: flex;
+ }
+ 
+ .ms-welcome__features.ms-List .ms-ListItem > .ms-Icon {
+     margin-right: 10px;
+ }
+ 
+ .ms-welcome__action.ms-Button--hero {
+     margin-top: 30px;
+ }
+ 
+.ms-Button.ms-Button--hero .ms-Button-label {
+  color: #0078d7;
+}
+
+.ms-Button.ms-Button--hero:hover .ms-Button-label,
+.ms-Button.ms-Button--hero:focus .ms-Button-label{
+  color: #005a9e;
+  cursor: pointer;
+}
+
+b {
+    font-weight: bold;
+}
+
+/* 登录界面样式 */
+.login-form-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.login-label {
+    width: 48px;
+    flex: 0 0 48px;
+    color: #444;
+    font-size: 13px;
+}
+.login-input {
+    flex: 1 1 auto;
+    height: 36px;
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    outline: none;
+    background: #fff;
+    font-size: 14px;
+}
+.login-input:focus {
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgba(22,119,255,0.15);
+}
+.login-button {
+    width: 100%;
+    height: 36px;
+    margin-top: 8px;
+    background: #1677ff;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.login-button:hover { background: #0f6ae6; }
+.register-button {
+    width: 100%;
+    height: 36px;
+    margin-top: 8px;
+    background: #52c41a;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.register-button:hover { background: #45a817; }
+.reset-password-btn {
+    width: auto;
+    height: auto;
+    margin-top: 8px;
+    background: none;
+    color: #e53935;
+    border: none;
+    padding: 0;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+.reset-password-btn:hover {
+    opacity: 0.8;
+}
+.reset-password-btn:active {
+    opacity: 0.6;
+}
+.login-error {
+    margin-top: 8px;
+    color: #c00;
+    font-size: 12px;
+}
+.login-desc {
+    margin-top: 10px;
+    color: #666;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.login-support {
+    margin-top: 6px;
+    color: #888;
+    font-size: 12px;
+}
+
+.login-support-name {
+    color: #FF7A45;
+}
+
+/* 文件上传状态提示 */
+#upload-status.success {
+    background: #f6ffed;
+    border: 1px solid #b7eb8f;
+    color: #52c41a;
+}
+
+#upload-status.error {
+    background: #fff2e8;
+    border: 1px solid #ffbb96;
+    color: #ff7a45;
+}
+
+#upload-status.loading {
+    background: #e6f7ff;
+    border: 1px solid #91d5ff;
+    color: #1890ff;
+}
+
+/* 上传进度条 */
+#upload-progress-container {
+    padding: 8px 0;
+}
+
+#upload-progress-bar {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    background: #f0f0f0 !important;
+}

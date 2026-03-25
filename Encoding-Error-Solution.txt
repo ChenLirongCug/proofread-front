@@ -1,0 +1,118 @@
+========================================
+Encoding Error - Solution Guide
+========================================
+
+【Problem】
+The file "芝麻放大镜管理员身份运行一键启用.ps1" has encoding issues.
+Chinese characters are corrupted, causing syntax errors.
+
+Error example:
+- Original: "是否立即启动"
+- Corrupted: "鏄惁绔嬪嵆鍚姩"
+
+【Root Cause】
+PowerShell script with Chinese characters saved in wrong encoding.
+Must use UTF-8 with BOM, but file is in different encoding.
+
+【Solution】
+Use the new English version files (no encoding issues):
+
+✅ install.bat
+✅ install-proofread.ps1
+
+These files:
+- Pure English text
+- No encoding problems
+- All functionality works
+- Window stays open
+
+【How to Use】
+
+Step 1: Double-click install.bat
+Step 2: Click "Yes" when prompted for admin rights
+Step 3: See "Installation Complete!" message
+Step 4: Press Enter to close
+
+【For Your Friends】
+
+Send these 2 files:
+1. install.bat (4KB)
+2. install-proofread.ps1 (4KB)
+
+Tell them:
+"Double-click install.bat, click Yes, done!"
+
+【Installation Instructions】
+
+English version (no language issues):
+
+Installation:
+1. Double-click "install.bat"
+2. Click "Yes" (admin permission)
+3. Wait 5 seconds
+
+Usage:
+1. Open Word
+2. Insert -> My Add-ins
+3. Shared Folder -> ProofRead -> Add
+
+Test Account:
+Username: testuser
+Password: Test1234!
+
+Support: Chen Lirong - WeChat 15001168567
+
+【Technical Details】
+
+Old file issue:
+- File: 芝麻放大镜管理员身份运行一键启用.ps1
+- Problem: Wrong encoding (not UTF-8 BOM)
+- Result: Chinese text corrupted
+- Effect: Syntax errors
+
+New file solution:
+- File: install-proofread.ps1
+- Text: Pure English
+- Encoding: Any encoding works (ASCII-compatible)
+- Result: No corruption possible
+
+【Why English Version is Better】
+
+1. No encoding issues
+   - Works on any Windows system
+   - No character corruption
+   - No syntax errors
+
+2. Universal compatibility
+   - English is ASCII-safe
+   - Works with any PowerShell encoding setting
+   - No language-specific problems
+
+3. Professional appearance
+   - Clean, standard output
+   - Easy to share internationally
+   - Better for troubleshooting
+
+【Summary】
+
+❌ Don't use: 芝麻放大镜管理员身份运行一键启用.ps1
+   (Has encoding errors)
+
+✅ Use instead:
+   - install.bat (launcher)
+   - install-proofread.ps1 (script)
+   (No encoding issues)
+
+Both versions do the same thing:
+- Register addin to Word
+- Configure server location
+- Enable ProofRead plugin
+
+But English version is:
+- More reliable
+- Easier to debug
+- No encoding problems
+
+========================================
+Recommendation: Use install.bat + install-proofread.ps1
+========================================

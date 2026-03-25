@@ -1,0 +1,129 @@
+🧪 Dify 修复后快速测试指南
+
+═══════════════════════════════════════════════════════════════
+
+## 📋 等待 Word 启动
+
+Word 正在后台启动，完全加载需要 30-40 秒...
+
+如果看到 Word 窗口弹出，这是正常的。
+
+
+## ✅ 测试步骤
+
+1️⃣  等待 Word 完全加载和插件初始化
+   - 等待 30-40 秒左右
+   - 不要立即点击任何按钮
+
+2️⃣  打开 F12 开发者工具（准备）
+   - 在 Word 中按 F12
+   - 将开发工具置顶可以看到实时日志
+
+3️⃣  执行审校测试
+   
+   a) 输入测试文本
+      - 在左侧窗格输入一段文本
+      - 例如: "天气很晴朗，阳光照在绿树上的。"
+   
+   b) 点击审校按钮
+      - 点击"全文审校"或"审校选中文本"
+      - 观察下方的"工作流任务结果"区域
+   
+   c) 观察结果
+      - ✓ 成功: 显示 Dify 返回的审校建议
+      - ✗ 失败: 显示错误信息
+
+
+## 🔍 查看详细日志
+
+### Console 标签（最重要）
+
+查看是否有这样的日志信息：
+
+```
+✅ 成功日志（需要看到这些）:
+  调用Dify工作流（通过后端代理）: .../api/dify/chat-messages
+  [Dify Proxy] 请求: POST /api/dify/chat-messages
+  [Dify Proxy] Dify 响应状态: 200
+  Dify API 返回的完整数据: {...}
+
+❌ 错误日志（不应该看到这些）:
+  Cannot POST /api/dify/chat-messages （404 错误）
+  Dify API error: ...
+```
+
+
+### Network 标签（次要）
+
+1. 打开 "Network" 标签
+2. 执行审校操作
+3. 查找 "chat-messages" 请求
+4. 查看：
+   - Status: 应该是 200（不是 404）
+   - Response: 应该看到 Answer 字段
+
+
+## 📊 预期结果对比
+
+### ✅ 修复成功的样子
+
+Console 显示:
+```
+[Dify Proxy] 请求: POST /api/dify/chat-messages
+[Dify Proxy] 已设置 Dify Authorization 头
+[Dify Proxy] Dify 响应状态: 200
+Dify API 返回的完整数据: {
+  "answer": "您的文档存在以下问题：\n1. ...",
+  "conversation_id": "conv-xxx",
+  "message_id": "msg-xxx"
+}
+```
+
+插件显示:
+- "工作流任务结果" 区域显示审校建议
+- 没有红色错误信息
+
+
+### ❌ 如果还是失败的样子
+
+Console 显示:
+```
+Dify API error: 404 <!DOCTYPE html>...
+Cannot POST /api/dify/chat-messages
+```
+
+→ 表示修复没有生效，需要重新启动
+
+
+## 🔧 如果修复不生效
+
+1. 关闭 Word（按 Alt + F4）
+
+2. 在 PowerShell 中运行:
+   ```
+   npm run stop
+   npm run build:dev
+   npm run start -- desktop --app word
+   ```
+
+3. 等待 Word 重新启动后再测试
+
+
+## 📝 需要收集的信息
+
+如果问题仍未解决，请告诉我：
+
+1. Console 中的完整错误信息
+2. Network 中 chat-messages 请求的状态码
+3. 响应体的内容
+4. 任何其他错误信息
+
+
+═══════════════════════════════════════════════════════════════
+
+现在就开始测试吧！
+
+按 F12 打开开发者工具 → Console 标签
+然后在插件中点击审校按钮，查看输出信息
+
+═══════════════════════════════════════════════════════════════

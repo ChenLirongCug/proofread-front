@@ -1,0 +1,78 @@
+=====================================================
+  ProofRead - 芝麻放大镜 安装程序
+  版本：1.0.0
+  生成时间：2026年2月4日
+=====================================================
+
+【安装文件】
+ProofRead-Setup.exe (2.11 MB)
+
+【安装步骤】
+1. 双击 ProofRead-Setup.exe
+2. 按照向导完成安装
+3. 关闭所有 Word 窗口
+4. 重新启动 Word
+5. 在"开始"标签页查看"芝麻放大镜"按钮
+
+【安装原理 - 符合 Office 标准加载流程】
+
+第1步：复制文件
+安装程序会复制以下文件到：
+%USERPROFILE%\Documents\Office-Addins\ProofRead\
+
+文件清单：
+  - manifest.xml（插件描述文件）
+  - taskpane.html（任务窗格界面）
+  - taskpane.js（主要逻辑）
+  - commands.html（命令页面）
+  - commands.js（命令逻辑）
+  - polyfill.js（兼容性支持）
+  - 8c75326e33220ceb8508.css（样式文件）
+  - assets\*.png（图标资源）
+
+第2步：注册到系统
+创建注册表项：
+HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{11111111-1111-1111-1111-111111111111}
+  - Id = {11111111-1111-1111-1111-111111111111}
+  - Url = C:\Users\你的用户名\Documents\Office-Addins\ProofRead
+  - Flags = 1
+
+第3步：Word 自动加载
+当你启动 Word 时：
+1. Word 读取注册表，找到插件目录
+2. 扫描目录中的 manifest.xml
+3. 解析 manifest，确认支持 Word
+4. 创建 WebView2 浏览器实例
+5. 加载本地的 taskpane.html
+6. 在功能区显示"芝麻放大镜"按钮
+
+【特点】
+✓ 完全本地运行，无需开发服务器
+✓ 无需 Node.js，无需 npm install
+✓ 插件持久化，重启 Word 后依然存在
+✓ 使用 Office 标准的 TrustedCatalogs 注册方式
+✓ 符合企业部署标准
+
+【卸载方法】
+1. 控制面板 → 程序和功能 → 卸载"ProofRead - 芝麻放大镜"
+或
+2. 手动删除：
+   - 文件目录：%USERPROFILE%\Documents\Office-Addins\ProofRead
+   - 注册表项：HKCU\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{11111111-1111-1111-1111-111111111111}
+
+【故障排除】
+如果安装后 Word 中没有显示插件：
+
+1. 确认 Word 已完全关闭（检查任务管理器）
+2. 重新启动 Word
+3. 检查文件是否存在：
+   %USERPROFILE%\Documents\Office-Addins\ProofRead\manifest.xml
+4. 清除 Office 缓存：
+   删除 %LOCALAPPDATA%\Microsoft\Office\16.0\Wef\*
+5. 重启 Word
+
+【技术支持】
+北京木铎书态信息服务有限责任公司
+网址：https://www.md-yk.com
+
+=====================================================

@@ -1,0 +1,46 @@
+﻿
+=== ProofRead Plugin Diagnostics ===
+
+[Step 1] Check Registry
+OK: Registry found
+  Url: C:\Users\chenl\Documents\Office-Addins\ProofRead
+  Flags: 1
+
+[Step 2] Check Files
+OK: Directory exists
+  OK: manifest.xml
+  OK: taskpane.html
+  OK: taskpane.js
+  OK: commands.html
+  OK: commands.js
+
+[Step 3] Validate manifest.xml
+OK: manifest.xml is valid XML
+  ID: 51d7e134-fb87-40e4-ab87-504a1b58d010
+  Name: 芝麻放大镜
+  Host: Document
+
+[Step 4] Check Word Process
+OK: No Word process running
+
+[Step 5] Check Office Cache
+WARNING: Office cache exists
+  Recommend clearing cache
+
+[Step 6] Compare with other plugins
+Plugin 1 : 芝麻放大镜
+  Path: C:\Users\chenl\Documents\Office-Addins\ProofRead
+Plugin 2 : 芝麻放大镜
+  Path: C:\Users\chenl\Documents\Office-Addins\ProofRead
+Total plugins found: 2
+
+=== CONCLUSION ===
+Configuration looks correct!
+
+Recommended actions:
+1. Clear Office cache:
+   Remove-Item "C:\Users\chenl\AppData\Local\Microsoft\Office\16.0\Wef" -Recurse -Force -ErrorAction SilentlyContinue
+2. Restart Word
+3. Check for plugin button in Home tab
+
+Log saved to: C:\Users\chenl\OfficeAddinApps\ProofRead - 副本\plugin-diagnostics.log

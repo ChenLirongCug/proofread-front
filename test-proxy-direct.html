@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>测试代理 - 直接访问</title>
+</head>
+<body>
+    <h1>测试Webpack代理配置</h1>
+    <p>此页面必须通过 https://localhost:3000 访问才能测试代理</p>
+    
+    <button onclick="testLogin()">测试登录API (通过代理)</button>
+    <button onclick="testDirect()">测试后端直连</button>
+    <button onclick="testHealth()">测试健康检查</button>
+    
+    <h2>结果:</h2>
+    <pre id="result" style="background:#f5f5f5;padding:15px;border-radius:5px;"></pre>
+
+    <script>
+        const log = (msg) => {
+            const el = document.getElementById('result');
+            el.textContent += msg + '\n';
+            console.log(msg);
+        };
+
+        // 测试通过代理访问登录API
+        async function testLogin() {
+            const el = document.getElementById('result');
+            el.textContent = '=== 测试登录API (相对路径，通过代理) ===\n';
+            
+            try {
+                log('当前页面: ' + window.location.href);
+                log('发送请求到: /api/auth/login');
+                
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account: 'testuser', password: '123456' })
+                });
+                
+                log('响应状态: ' + response.status + ' ' + response.statusText);
+                log('响应头 Content-Type: ' + response.headers.get('Content-Type'));
+                
+                const text = await response.text();
+                log('响应内容: ' + text);
+                
+                const data = JSON.parse(text);
+                if (data.code === 0) {
+                    log('✅ 登录成功！');
+                    log('Token: ' + data.data.token.substring(0, 50) + '...');
+                } else {
+                    log('❌ 登录失败: ' + data.message);
+                }
+            } catch (error) {
+                log('❌ 错误: ' + error.message);
+                log('错误详情: ' + JSON.stringify({
+                    name: error.name,
+                    message: error.message,
+                    stack: error.stack
+                }, null, 2));
+            }
+        }
+
+        // 测试直接访问后端（可能被CORS阻止）
+        async function testDirect() {
+            const el = document.getElementById('result');
+            el.textContent = '=== 测试直接访问后端 (会有CORS错误) ===\n';
+            
+            try {
+                log('发送请求到: http://localhost:3001/api/auth/login');
+                
+                const response = await fetch('http://localhost:3001/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account: 'testuser', password: '123456' })
+                });
+                
+                log('响应状态: ' + response.status);
+                const data = await response.json();
+                log('响应: ' + JSON.stringify(data, null, 2));
+            } catch (error) {
+                log('❌ 预期的错误 (CORS或Mixed Content): ' + error.message);
+            }
+        }
+
+        // 测试健康检查
+        async function testHealth() {
+            const el = document.getElementById('result');
+            el.textContent = '=== 测试健康检查 ===\n';
+            
+            try {
+                log('测试1: 通过代理访问后端健康检查');
+                // 注意：我们的代理只配置了 /api/auth, /api/token, /api/payment
+                // 所以 /health 不会被代理，会直接访问当前域名的 /health
+                log('这个测试会失败，因为 /health 没有在代理配置中');
+                
+                const response = await fetch('/health');
+                log('状态: ' + response.status);
+                const text = await response.text();
+                log('响应: ' + text);
+            } catch (error) {
+                log('❌ 错误 (预期): ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

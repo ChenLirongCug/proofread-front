@@ -1,0 +1,8 @@
+  TCP    0.0.0.0:8080           0.0.0.0:0              LISTENING       5444
+  TCP    10.213.28.65:52166     153.3.46.82:8080       ESTABLISHED     41752
+  TCP    [::]:8080              [::]:0                 LISTENING       5444
+  TCP    [::1]:8080             [::]:0                 LISTENING       27816
+  TCP    [::1]:8080             [::1]:58571            ESTABLISHED     27816
+  TCP    [::1]:53489            [::1]:8080             TIME_WAIT       0
+  TCP    [::1]:58571            [::1]:8080             ESTABLISHED     42044
+  TCP    [::1]:61328            [::1]:8080             TIME_WAIT       0

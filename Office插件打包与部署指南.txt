@@ -1,0 +1,372 @@
+========================================
+Office JS (Web Add-ins) 插件打包与部署指南
+========================================
+
+【概述】
+
+Office Web Add-ins 是基于 Web 技术（HTML/CSS/JavaScript）的插件，与传统 COM Add-ins 不同，
+它不需要在客户端安装二进制文件，而是通过 manifest.xml 文件引用托管在 Web 服务器上的资源。
+
+
+【一、插件组成结构】
+
+Office Web Add-in 包含两个核心部分：
+
+1. Manifest 文件（manifest.xml）
+   - 描述插件的元数据（名称、版本、权限等）
+   - 指向 Web 资源的 URL
+   - 定义插件的功能和入口点
+
+2. Web 资源文件（托管在服务器上）
+   - HTML 页面（taskpane.html、commands.html 等）
+   - JavaScript 文件（业务逻辑）
+   - CSS 样式文件
+   - 图片资源
+
+
+【二、部署方式对比】
+
+┌─────────────────────────────────────────────────────────────────┐
+│ 部署方式          │ 适用场景           │ 优点          │ 缺点      │
+├─────────────────────────────────────────────────────────────────┤
+│ AppSource 商店    │ 公开发布给所有用户 │ 官方认证      │ 审核严格  │
+│                   │                    │ 自动更新      │ 周期长    │
+│                   │                    │ 用户信任度高  │           │
+├─────────────────────────────────────────────────────────────────┤
+│ 网络共享文件夹    │ 企业内部部署       │ 部署简单      │ 需要配置  │
+│ (本方案采用)      │ 小范围试用         │ 无需审核      │ 共享文件夹│
+│                   │                    │ 快速迭代      │           │
+├─────────────────────────────────────────────────────────────────┤
+│ SharePoint 目录   │ SharePoint 环境    │ 统一管理      │ 需要      │
+│                   │                    │ 权限控制      │ SharePoint│
+├─────────────────────────────────────────────────────────────────┤
+│ 集中部署          │ Microsoft 365 管理 │ IT 统一推送   │ 需要管理员│
+│ (Microsoft 365)   │ 员                 │ 用户无需操作  │ 权限      │
+└─────────────────────────────────────────────────────────────────┘
+
+
+【三、当前项目部署方案（网络共享文件夹模式）】
+
+┌────────────────────────────────────────┐
+│           部署架构图                    │
+├────────────────────────────────────────┤
+│                                         │
+│  用户端（Windows PC）                   │
+│  ┌──────────────────────────────────┐  │
+│  │ 1. 运行 install.bat               │  │
+│  │    ↓                              │  │
+│  │ 2. 下载 manifest.xml              │  │
+│  │    从 www.md-yk.com:4443          │  │
+│  │    ↓                              │  │
+│  │ 3. 保存到本地共享文件夹            │  │
+│  │    C:\Users\用户名\Documents\     │  │
+│  │    Office-Addins\ProofRead\       │  │
+│  │    ↓                              │  │
+│  │ 4. 注册到 Windows 注册表           │  │
+│  │    HKCU:\Software\Microsoft\      │  │
+│  │    Office\16.0\WEF\TrustedCatalogs│  │
+│  └──────────────────────────────────┘  │
+│                                         │
+│  用户打开 Word                          │
+│  ┌──────────────────────────────────┐  │
+│  │ 插入 → 我的加载项 → 共享文件夹    │  │
+│  │    ↓                              │  │
+│  │ 读取本地 manifest.xml             │  │
+│  │    ↓                              │  │
+│  │ 根据 manifest 中的 URL             │  │
+│  │ 加载远程资源：                     │  │
+│  │ - taskpane.html                   │  │
+│  │ - taskpane.js                     │  │
+│  │ - taskpane.css                    │  │
+│  └──────────────────────────────────┘  │
+│                                         │
+│                    ↓                    │
+│           网络请求 HTTPS                │
+│                    ↓                    │
+└────────────────────────────────────────┘
+                     ↓
+┌────────────────────────────────────────┐
+│  服务器端（123.56.67.218）              │
+│  ┌──────────────────────────────────┐  │
+│  │ Nginx (www.md-yk.com:4443)       │  │
+│  │ ┌────────────────────────────┐   │  │
+│  │ │ /var/www/html/             │   │  │
+│  │ │ ├── manifest-production.xml│   │  │
+│  │ │ ├── taskpane.html          │   │  │
+│  │ │ ├── taskpane.js            │   │  │
+│  │ │ ├── taskpane.css           │   │  │
+│  │ │ ├── commands.html          │   │  │
+│  │ │ ├── commands.js            │   │  │
+│  │ │ └── assets/                │   │  │
+│  │ └────────────────────────────┘   │  │
+│  └──────────────────────────────────┘  │
+│                                         │
+│  Node.js Backend (port 3001)            │
+│  ┌──────────────────────────────────┐  │
+│  │ ProofRead API 服务                │  │
+│  │ - 用户认证                        │  │
+│  │ - 文本审校（调用 Dify）           │  │
+│  │ - Token 管理                      │  │
+│  └──────────────────────────────────┘  │
+└────────────────────────────────────────┘
+
+
+【四、打包流程】
+
+Step 1: 构建前端资源
+-----------------------
+cd "C:\Users\chenl\OfficeAddinApps\ProofRead - 副本"
+npm run build
+
+生成文件位置：dist/ 文件夹
+包含：
+- taskpane.html
+- taskpane.js (webpack 打包后)
+- taskpane.css
+- commands.html
+- commands.js
+- polyfill.js
+- assets/ (图片等资源)
+
+
+Step 2: 部署到服务器
+-----------------------
+方式 1：手动部署（SCP）
+scp -r dist/* root@123.56.67.218:/var/www/html/
+
+方式 2：自动部署脚本
+.\deploy.ps1
+
+
+Step 3: 更新 manifest 文件
+-----------------------
+确保 manifest-production.xml 中的 URL 指向正确的服务器地址：
+
+<SourceLocation DefaultValue="https://www.md-yk.com:4443/taskpane.html"/>
+
+将 manifest-production.xml 也上传到服务器：
+scp manifest-production.xml root@123.56.67.218:/var/www/html/
+
+
+Step 4: 验证部署
+-----------------------
+浏览器访问验证：
+https://www.md-yk.com:4443/manifest-production.xml  (返回 XML 文件)
+https://www.md-yk.com:4443/taskpane.html             (返回 HTML 页面)
+
+
+【五、用户安装流程】
+
+方式一：一键安装脚本（推荐）
+--------------------------------
+1. 分发文件：
+   - install.bat
+   - install-proofread.ps1
+   - 安装说明.txt
+
+2. 用户操作：
+   ① 双击 install.bat
+   ② 在 UAC 提示中点击"是"授予管理员权限
+   ③ 等待脚本自动完成配置
+   ④ 当提示 "Launch Word now? (Y/N)" 时输入 Y
+
+3. 在 Word 中添加插件：
+   ① 插入 → 我的加载项
+   ② 点击"共享文件夹"标签
+   ③ 找到"ProofRead"插件
+   ④ 点击"添加"
+
+
+方式二：手动配置（高级用户）
+--------------------------------
+1. 创建本地文件夹：
+   C:\Users\你的用户名\Documents\Office-Addins\ProofRead
+
+2. 下载 manifest 文件：
+   访问 https://www.md-yk.com:4443/manifest-production.xml
+   保存到上述文件夹，重命名为 manifest.xml
+
+3. 配置注册表（管理员权限）：
+   打开注册表编辑器（Win+R → regedit）
+   
+   定位到：
+   HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs
+   
+   创建新项：
+   {11111111-1111-1111-1111-111111111111}
+   
+   添加以下值：
+   - Id (字符串): {11111111-1111-1111-1111-111111111111}
+   - Url (字符串): C:\Users\你的用户名\Documents\Office-Addins\ProofRead
+   - Flags (DWORD): 1
+
+4. 重启 Word，按照方式一的步骤 3 添加插件
+
+
+【六、版本更新流程】
+
+由于插件资源托管在服务器上，更新非常简单：
+
+开发者端：
+----------
+1. 修改代码
+2. npm run build
+3. 部署到服务器（scp 或 .\deploy.ps1）
+4. 更新 manifest.xml 版本号（可选）
+
+用户端：
+----------
+用户无需任何操作！
+- 下次打开 Word 时自动加载最新版本
+- 如果 manifest.xml 未变化，用户甚至不需要重新安装
+- 只有 manifest.xml 变化时，才需要重新运行 install.bat
+
+
+【七、多用户分发方案】
+
+方案一：发送安装包（小规模）
+----------------------------
+压缩以下文件为 ZIP：
+- install.bat
+- install-proofread.ps1
+- 安装说明.txt
+
+通过邮件、微信、网盘分发
+
+
+方案二：提供下载链接（中等规模）
+---------------------------------
+将安装文件放到文件服务器或云存储：
+https://your-domain.com/downloads/proofread-installer.zip
+
+用户访问链接下载安装
+
+
+方案三：集中部署（大规模/企业）
+---------------------------------
+IT 管理员可以通过：
+- Group Policy (组策略)
+- Microsoft 365 Admin Center (集中部署)
+- SCCM/Intune
+
+批量推送插件到所有用户
+
+
+【八、AppSource 发布流程（可选）】
+
+如果要发布到 Microsoft 商店供所有人使用：
+
+1. 准备材料：
+   - 有效的 Microsoft Partner Center 账号
+   - 隐私政策 URL
+   - 使用条款 URL
+   - 技术支持 URL
+   - 应用图标（多种尺寸）
+   - 截图和演示视频
+
+2. 技术要求：
+   - Manifest 必须通过验证
+   - HTTPS 托管（必需）
+   - 符合 Microsoft Store 政策
+   - 无安全漏洞
+
+3. 提交流程：
+   ① 登录 Partner Center (partner.microsoft.com)
+   ② 创建新的 Office Add-in 产品
+   ③ 上传 manifest.xml
+   ④ 填写产品信息和描述
+   ⑤ 提交审核（通常 1-2 周）
+
+4. 审核通过后：
+   用户可直接在 Office 的"获取加载项"中搜索安装
+
+
+【九、常见问题】
+
+Q1: 为什么需要 HTTPS？
+A: Office 要求所有生产环境的 Add-in 必须使用 HTTPS，这是安全策略。
+   开发环境可以使用 localhost (HTTP)。
+
+Q2: manifest.xml 可以放在本地吗？
+A: 可以。我们当前方案就是将 manifest 下载到本地共享文件夹。
+   但 manifest 中引用的 Web 资源（HTML/JS/CSS）必须在服务器上。
+
+Q3: 如何支持离线使用？
+A: Office Web Add-ins 不支持完全离线。必须联网加载资源。
+   如需离线，需要开发传统的 COM Add-in（不推荐）。
+
+Q4: 多个用户能共享同一个网络文件夹吗？
+A: 可以。如果是局域网，可以设置网络共享文件夹：
+   \\server\office-addins\proofread\manifest.xml
+   然后在注册表中配置该网络路径。
+
+Q5: 如何撤销用户的插件？
+A: 方式一：删除本地 manifest.xml 文件
+   方式二：从服务器移除资源文件
+   方式三：在注册表中删除 TrustedCatalogs 项
+
+
+【十、本项目文件清单】
+
+客户端分发文件：
+----------------
+install.bat                    - 安装启动器（自动提升管理员权限）
+install-proofread.ps1          - 安装脚本（下载 manifest、配置注册表）
+安装说明.txt                   - 用户安装手册
+
+服务器部署文件：
+----------------
+/var/www/html/
+├── manifest-production.xml    - 插件清单文件
+├── taskpane.html              - 任务窗格界面
+├── taskpane.js                - 任务窗格逻辑（已打包）
+├── taskpane.css               - 样式文件
+├── commands.html              - 命令界面
+├── commands.js                - 命令逻辑
+├── polyfill.js                - 兼容性补丁
+└── assets/                    - 资源文件
+    ├── icon-16.png
+    ├── icon-32.png
+    ├── icon-64.png
+    └── icon-80.png
+
+
+【十一、安全建议】
+
+1. HTTPS 证书：
+   - 使用有效的 SSL 证书（Let's Encrypt 或商业证书）
+   - 当前使用 www.md-yk.com:4443（已配置 SSL）
+
+2. 访问控制：
+   - 后端 API 需要用户认证（已实现）
+   - Token 机制防止滥用（已实现）
+
+3. 内容安全：
+   - 使用 CSP (Content Security Policy)
+   - 防止 XSS 攻击
+   - 验证所有用户输入
+
+4. 更新策略：
+   - 定期更新依赖包
+   - 监控安全漏洞
+   - 及时修复 Bug
+
+
+【总结】
+
+当前采用的"网络共享文件夹 + 服务器托管"方案，兼具了：
+✓ 部署简单（无需审核）
+✓ 快速迭代（服务器端更新即生效）
+✓ 用户友好（一键安装脚本）
+✓ 可控性强（可随时更新/撤回）
+
+适合企业内部使用和小范围试用。
+如需公开发布给所有用户，建议后续提交到 AppSource。
+
+
+========================================
+技术支持：陈丽蓉 - 微信/电话 15001168567
+项目地址：www.md-yk.com:4443
+版本：v1.0.0.0
+更新日期：2026年1月26日
+========================================

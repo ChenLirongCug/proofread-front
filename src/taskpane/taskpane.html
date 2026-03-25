@@ -1,0 +1,550 @@
+<!-- Copyright (c) Microsoft Corporation. All rights reserved. Licensed under the MIT License. -->
+<!-- This file shows how to design a first-run page that provides a welcome screen to the user about the features of the add-in. -->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appsforoffice.microsoft.com https://res-1.cdn.office.net; script-src 'self' 'unsafe-inline' https://appsforoffice.microsoft.com; style-src 'self' 'unsafe-inline' https://res-1.cdn.office.net; connect-src 'self' http://localhost:3000 https://localhost:3000 http://localhost:3001 https://localhost:3001 http://www.md-yk.com:4443 https://www.md-yk.com:4443; img-src 'self' data: https:;">
+    <title>Contoso Task Pane Add-in</title>
+
+    <!-- Office JavaScript API - must load before app scripts -->
+    <script type="text/javascript" src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+
+    <!-- For more information on Fluent UI, visit https://developer.microsoft.com/fluentui#/. -->
+    <link rel="stylesheet" href="https://res-1.cdn.office.net/files/fabric-cdn-prod_20230815.002/office-ui-fabric-core/11.1.0/css/fabric.min.css"/>
+
+    <!-- Template styles - Inline CSS to ensure styles load from remote -->
+    <style>
+    .dify-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background: #e53935;
+        border-radius: 50%;
+        margin-right: 8px;
+        vertical-align: middle;
+    }
+    .dify-error-list {
+        font-size: 16px;
+        font-weight: 500;
+        margin: 24px 0 0 0;
+        writing-mode: horizontal-tb;
+        direction: ltr;
+    }
+    .dify-error-text {
+        color: #e53935;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: SimSun, "Songti SC", "宋体", serif;
+        display: block;
+        line-height: 20px;
+        cursor: pointer;
+        text-decoration-line: underline;
+        text-decoration-style: solid;
+        text-decoration-color: #e53935;
+        writing-mode: horizontal-tb;
+        direction: ltr;
+    }
+
+    #workflow-result {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .workflow-summary {
+        flex: 1 1 auto;
+        color: #666;
+        font-size: 13px;
+        white-space: pre-wrap;
+    }
+
+    .recharge-btn {
+        margin-left: 8px;
+        padding: 4px 10px;
+        font-size: 12px;
+        color: #fff;
+        background: #1677ff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        line-height: 18px;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .recharge-btn:hover {
+        background: #0f6ae6;
+        box-shadow: 0 2px 6px rgba(22, 119, 255, 0.35);
+    }
+
+    .proofread-btn {
+        margin-left: 8px;
+        padding: 4px 8px;
+        font-size: 13px;
+        color: #ff4d4f;
+        background: transparent;
+        border: none;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .proofread-btn:hover {
+        opacity: 0.8;
+    }
+
+    .proofread-btn:active {
+        opacity: 0.6;
+    }
+
+    .recharge-link-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        margin-left: 8px;
+        color: #ff4d4f;
+        font-size: 13px;
+        text-decoration: underline;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+    }
+
+    .recharge-link-btn:hover {
+        opacity: 0.8;
+    }
+
+    .recharge-link-btn:active {
+        opacity: 0.6;
+    }
+
+    .logout-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        margin-left: 8px;
+        color: #ff4d4f;
+        font-size: 13px;
+        text-decoration: underline;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+    }
+
+    .logout-btn:hover {
+        opacity: 0.8;
+    }
+
+    .logout-btn:active {
+        opacity: 0.6;
+    }
+
+    .dify-suggestion-text {
+        color: #2e7d32;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: SimSun, "Songti SC", "宋体", serif;
+        display: block;
+        line-height: 18px;
+        margin-top: 0;
+        cursor: pointer;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+        writing-mode: horizontal-tb;
+        direction: ltr;
+    }
+    .dify-suggestion-text:hover {
+        background: #e8f5e9;
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px #c8e6c9 inset;
+    }
+
+    .dify-comment-text {
+        color: #000;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: SimHei, "Heiti SC", "黑体", sans-serif;
+        display: block;
+        line-height: 18px;
+        margin-top: 2px;
+        writing-mode: horizontal-tb;
+        direction: ltr;
+    }
+
+    .dify-error-item {
+        display: block;
+        margin: 10px 0;
+        line-height: 1.1;
+    }
+    .dify-tooltip {
+        position: absolute;
+        background: #fff;
+        color: #222;
+        border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        padding: 10px 16px;
+        font-size: 14px;
+        z-index: 9999;
+        min-width: 120px;
+        max-width: 320px;
+        pointer-events: none;
+        transition: background 0.2s;
+    }
+    .dify-error-text:hover {
+        background: #fffbe6;
+        border-radius: 4px;
+    }
+
+    html,
+    body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    
+    ul {
+        margin: 0;
+        padding: 0;
+    }
+    
+    .ms-welcome__header {
+        padding: 20px;
+        padding-bottom: 30px;
+        padding-top: 100px;
+        display: -webkit-flex;
+        display: flex;
+        -webkit-flex-direction: column;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .ms-welcome__main {
+        display: -webkit-flex;
+        display: flex;
+        -webkit-flex-direction: column;
+        flex-direction: column;
+        -webkit-flex-wrap: nowrap;
+        flex-wrap: nowrap;
+        -webkit-align-items: center;
+        align-items: center;
+        -webkit-flex: 1 0 0;
+        flex: 1 0 0;
+        padding: 10px 20px;
+    }
+    
+    .ms-welcome__main > h2 {
+        width: 100%;
+        text-align: center;
+    }
+    
+    .ms-welcome__features {
+        list-style-type: none;
+        margin-top: 20px;
+    }
+    
+    .ms-welcome__features.ms-List .ms-ListItem {
+        padding-bottom: 20px;
+        display: -webkit-flex;
+        display: flex;
+    }
+    
+    .ms-welcome__features.ms-List .ms-ListItem > .ms-Icon {
+        margin-right: 10px;
+    }
+    
+    .ms-welcome__action.ms-Button--hero {
+        margin-top: 30px;
+    }
+    
+    .ms-Button.ms-Button--hero .ms-Button-label {
+        color: #0078d7;
+    }
+
+    .ms-Button.ms-Button--hero:hover .ms-Button-label,
+    .ms-Button.ms-Button--hero:focus .ms-Button-label{
+        color: #005a9e;
+        cursor: pointer;
+    }
+
+    b {
+        font-weight: bold;
+    }
+
+    /* 登录界面样式 */
+    .login-form-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .login-label {
+        width: 48px;
+        flex: 0 0 48px;
+        color: #444;
+        font-size: 13px;
+    }
+    .login-input {
+        flex: 1 1 auto;
+        height: 36px;
+        padding: 6px 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        outline: none;
+        background: #fff;
+        font-size: 14px;
+    }
+    .login-input:focus {
+        border-color: #1677ff;
+        box-shadow: 0 0 0 2px rgba(22,119,255,0.15);
+    }
+    .login-button {
+        width: 100%;
+        height: 36px;
+        margin-top: 8px;
+        background: #1677ff;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .login-button:hover { background: #0f6ae6; }
+    .register-button {
+        width: 100%;
+        height: 36px;
+        margin-top: 8px;
+        background: #52c41a;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .register-button:hover { background: #45a817; }
+    .reset-password-btn {
+        width: auto;
+        height: auto;
+        margin-top: 8px;
+        background: none;
+        color: #e53935;
+        border: none;
+        padding: 0;
+        font-size: 12px;
+        text-decoration: underline;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+    }
+    .reset-password-btn:hover {
+        opacity: 0.8;
+    }
+    .reset-password-btn:active {
+        opacity: 0.6;
+    }
+    .login-error {
+        margin-top: 8px;
+        color: #c00;
+        font-size: 12px;
+    }
+    .login-desc {
+        margin-top: 10px;
+        color: #666;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+    .login-support {
+        margin-top: 6px;
+        color: #888;
+        font-size: 12px;
+    }
+
+    .login-support-name {
+        color: #FF7A45;
+    }
+    </style>
+</head>
+
+<body style="margin:0; padding:0; font-family:Arial, sans-serif; background:#fff;">
+
+    <div id="loading-view" style="display:none; position:fixed; inset:0; padding:20px; text-align:center; background:#fff; z-index:9999; overflow-y:auto;">
+        <div style="display:inline-block; width:56px; height:56px; border:6px solid #f3f3f3; border-top:6px solid #1890ff; border-radius:50%; animation: spin 1s linear infinite;"></div>
+        <div id="loading-status" style="margin-top:16px; font-size:16px; color:#333;">正在调用 Dify 工作流…</div>
+        <div id="loading-progress" style="margin-top:12px; font-size:14px; color:#666;"></div>
+        <div id="loading-result" style="margin-top:20px; text-align:left; padding:0 20px; white-space:pre-wrap; font-size:14px; color:#444; line-height:1.6;"></div>
+    </div>
+
+    <div id="main-page" style="display:none; margin:0; padding:0; height:100vh; background:#ffffff; overflow-y:auto; display:flex; flex-direction:column;">
+        <div style="padding:16px 20px; border-bottom:1px solid #eee; background:#f5f5f5;">
+            <div id="workflow-result" style="color:#666; font-size:13px; white-space:pre-wrap;"></div>
+            <!-- 额度显示行 -->
+            <div id="quota-display" style="color:#666; font-size:14px; margin-top:4px; margin-bottom:4px;">
+                <span id="quota-display-text"></span>
+            </div>
+            <div id="remaining-chars" style="color:#666; font-size:13px; margin-top:8px; display:flex; align-items:center; justify-content:space-between;">
+                <span id="remaining-chars-text"></span>
+                <span id="quota-status" style="font-size:12px; color:#666; margin-left:16px;"></span>
+            </div>
+            <!-- 审校按钮组 -->
+            <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+                <button id="check-selection-btn" class="proofread-btn" style="margin-left:0;">
+                    审校选中文本
+                </button>
+                <button id="proofread-btn" class="proofread-btn" style="margin-left:0;">
+                    全文审校
+                </button>
+                <button id="upload-btn" class="proofread-btn" style="margin-left:0;">
+                    上传私有库
+                </button>
+                <!-- 限制文件选择器只允许 Word 文件 (.doc, .docx) -->
+                <input type="file" id="file-input" accept=".doc,.docx" style="display:none;" />
+                <span id="upload-hint" style="margin-left:8px; font-size:12px; color:#c00;">仅支持 Word 格式（.doc, .docx）</span>
+            </div>
+            <!-- 说明文字 -->
+            <div style="margin-top:10px; font-size:11px; color:#999; line-height:1.6;">
+                说明：1.新用户免费赠送300字审核额度。2.余额不足时可充值，1元可审核1000字。3.上传私有库，把审校规则型的文件上传私有库，可帮助提升本软件的审校能力。<br>
+                技术支持：陈丽蓉 15001168567，网络空间安全学院
+            </div>
+            <!-- 上传状态和进度条 -->
+            <div id="upload-status" style="margin-top:12px; display:none; padding:12px; border-radius:6px; font-size:12px;"></div>
+            <div id="upload-progress-container" style="margin-top:8px; display:none;">
+                <div style="font-size:12px; color:#666; margin-bottom:6px; display:flex; justify-content:space-between;">
+                    <span>上传进度</span>
+                    <span id="upload-percent">0%</span>
+                </div>
+                <div id="upload-progress-bar" style="width:100%; height:6px; background:#f0f0f0; border-radius:3px; overflow:hidden;">
+                    <div id="upload-progress-fill" style="width:0%; height:100%; background:#1890ff; transition:width 0.3s ease; border-radius:3px;"></div>
+                </div>
+            </div>
+        </div>
+        <div id="dify-result" style="padding:20px; flex:1; white-space:pre-wrap; font-size:14px; color:#444; line-height:1.6; writing-mode:horizontal-tb; direction:ltr; text-orientation:mixed; overflow-y:auto;"></div>
+        <div style="padding:8px 0; text-align:center; font-size:10px; color:#bbb; border-top:1px solid #f0f0f0; flex-shrink:0;">北京木铎书态信息服务有限责任公司</div>
+    </div>
+
+    <!-- 充值界面 -->
+    <div id="recharge-page" style="display:none; padding:20px; background:#fff; height:100vh; overflow-y:auto;">
+        <div style="margin-bottom:20px;">
+            <button id="back-from-recharge" style="padding:8px 16px; background:#f0f0f0; border:none; border-radius:4px; cursor:pointer; font-size:14px;">← 返回</button>
+        </div>
+        <!-- 充值页面额度显示 - 剩余审核字数（单行） -->
+        <div id="recharge-quota-amount" style="color:#666; font-size:13px; margin-bottom:12px;">
+            <span id="recharge-quota-text"></span>
+        </div>
+        <!-- 充值页面额度显示 - 账号信息（单行） -->
+        <div id="recharge-quota" style="color:#666; font-size:13px; margin-top:40px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between;">
+            <span id="recharge-quota-status" style="font-size:13px; color:#666;"></span>
+        </div>
+        
+        <h2 style="margin:32px 0 20px 0; font-size:20px; color:#333;">充值中心</h2>
+        
+        <div style="margin-bottom:24px;">
+            <div style="font-size:14px; color:#666; margin-bottom:12px;">选择充值金额</div>
+            <div id="recharge-amount-options" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button class="recharge-amount-btn" data-amount="10" style="padding:16px; background:#fff; border:2px solid #d9d9d9; border-radius:8px; cursor:pointer; font-size:16px; transition:all 0.3s;">
+                    ¥10
+                </button>
+                <button class="recharge-amount-btn" data-amount="20" style="padding:16px; background:#fff; border:2px solid #d9d9d9; border-radius:8px; cursor:pointer; font-size:16px; transition:all 0.3s;">
+                    ¥20
+                </button>
+                <button class="recharge-amount-btn" data-amount="100" style="padding:16px; background:#fff; border:2px solid #d9d9d9; border-radius:8px; cursor:pointer; font-size:16px; transition:all 0.3s;">
+                    ¥100
+                </button>
+                <button class="recharge-amount-btn" data-amount="500" style="padding:16px; background:#fff; border:2px solid #d9d9d9; border-radius:8px; cursor:pointer; font-size:16px; transition:all 0.3s;">
+                    ¥500
+                </button>
+            </div>
+        </div>
+        
+        <div style="margin-bottom:24px;">
+            <div style="font-size:14px; color:#666; margin-bottom:12px;">或输入自定义金额</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:18px; color:#333;">¥</span>
+                <input id="custom-recharge-amount" type="number" placeholder="请输入金额" style="flex:1; padding:12px; border:2px solid #d9d9d9; border-radius:8px; font-size:16px; outline:none;" min="1" />
+            </div>
+        </div>
+        
+        <div id="recharge-summary" style="padding:16px; background:#f5f5f5; border-radius:8px; margin-bottom:24px; display:none;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span style="color:#666;">充值金额：</span>
+                <span id="summary-amount" style="color:#333; font-weight:bold; font-size:18px;">¥0</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span style="color:#666;">获得额度：</span>
+                <span id="summary-tokens" style="color:#52c41a; font-weight:bold; font-size:18px;">0字</span>
+            </div>
+            <div style="margin-top:8px; color:#666; font-size:12px; text-align:right;">充值规则：1元 = 1000字审核额度</div>
+        </div>
+        
+        <button id="wechat-pay-btn" style="width:100%; padding:16px; background:#07c160; color:white; border:none; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;" disabled>
+            <span>💳</span>
+            <span>微信支付</span>
+        </button>
+        
+        <!-- 二维码显示区域 -->
+        <div id="qrcode-container" style="display:none; margin-top:24px; padding:20px; background:#f5f5f5; border-radius:8px; text-align:center;">
+            <div style="font-size:16px; color:#333; margin-bottom:16px; font-weight:bold;">请使用微信扫码支付</div>
+            <div id="qrcode-image" style="display:flex; justify-content:center; margin-bottom:16px;">
+                <!-- 二维码将显示在这里 -->
+            </div>
+            <div style="font-size:14px; color:#666; margin-bottom:12px;">
+                订单号：<span id="order-number-display" style="color:#333; font-family:monospace;"></span>
+            </div>
+            <div style="font-size:14px; color:#666; margin-bottom:16px;">
+                支付金额：<span id="pay-amount-display" style="color:#ff4d4f; font-weight:bold; font-size:18px;"></span>
+            </div>
+            <div style="font-size:12px; color:#999; margin-bottom:16px;">
+                等待支付中...
+            </div>
+            <!-- 开发环境：模拟支付按钮 -->
+            <button id="simulate-pay-btn" style="padding:10px 20px; background:#1890ff; color:white; border:none; border-radius:4px; cursor:pointer; font-size:14px; margin-top:8px;">
+                [测试] 模拟支付成功
+            </button>
+        </div>
+        
+        <div id="recharge-result" style="margin-top:16px; padding:12px; border-radius:8px; display:none;"></div>
+    </div>
+
+    <style>
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    
+    .recharge-amount-btn:hover {
+        border-color: #1890ff;
+        background: #f0f8ff;
+    }
+    
+    .recharge-amount-btn.active {
+        border-color: #1890ff;
+        background: #e6f7ff;
+        color: #1890ff;
+        font-weight: bold;
+    }
+    
+    #wechat-pay-btn:disabled {
+        background: #d9d9d9;
+        cursor: not-allowed;
+    }
+    
+    #wechat-pay-btn:not(:disabled):hover {
+        background: #06ad56;
+    }
+    
+    #custom-recharge-amount:focus {
+        border-color: #1890ff;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    
+    #qrcode-container {
+        animation: fadeIn 0.3s ease-in;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    </style>
+</body>
+
+</html>

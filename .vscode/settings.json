@@ -1,0 +1,10 @@
+{
+    "eslint.validate": [
+      "javascript",
+      "javascriptreact",
+      "typescript"
+    ],
+    "http:proxy": "socks5://127.0.0.1:61996",
+    "http.proxyStrictSSL": false
+  }
+  

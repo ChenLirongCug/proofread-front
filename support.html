@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>芝麻放大镜 - 技术支持</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", "Segoe UI", Tahoma, sans-serif;
+            line-height: 1.6;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #27ae60;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            padding-left: 10px;
+            border-left: 4px solid #27ae60;
+        }
+        h3 {
+            color: #7f8c8d;
+            margin-top: 20px;
+        }
+        .faq-item {
+            background-color: #f8f9fa;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #27ae60;
+        }
+        .faq-question {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        .faq-answer {
+            color: #555;
+            padding-left: 20px;
+        }
+        .contact-box {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin: 30px 0;
+            text-align: center;
+        }
+        .contact-box h2 {
+            color: white;
+            border: none;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+        .contact-item {
+            background-color: rgba(255,255,255,0.1);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .contact-item strong {
+            display: inline-block;
+            width: 100px;
+        }
+        .system-requirements {
+            background-color: #e8f4f8;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .steps {
+            counter-reset: step-counter;
+        }
+        .step {
+            counter-increment: step-counter;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #f8f9fa;
+            border-left: 4px solid #3498db;
+            position: relative;
+            padding-left: 60px;
+        }
+        .step::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: #3498db;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .warning {
+            background-color: #fff3cd;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .tip {
+            background-color: #d4edda;
+            padding: 15px;
+            border-left: 4px solid #28a745;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        ul {
+            padding-left: 25px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #7f8c8d;
+            font-size: 0.9em;
+            text-align: center;
+        }
+        a {
+            color: #27ae60;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>芝麻放大镜 - 技术支持</h1>
+        
+        <p style="font-size: 1.1em; color: #555;">
+            欢迎来到芝麻放大镜技术支持中心！我们提供详细的安装指南、常见问题解答和技术支持服务，帮助您顺利使用我们的产品。
+        </p>
+        
+        <h2>1. 快速开始</h2>
+        
+        <h3>系统要求</h3>
+        <div class="system-requirements">
+            <strong>必需条件：</strong>
+            <ul>
+                <li><strong>Office 版本：</strong>Microsoft Word 2016 或更高版本（包括 Office 365）</li>
+                <li><strong>操作系统：</strong>Windows 10/11 或 macOS 10.14+</li>
+                <li><strong>网络连接：</strong>稳定的互联网连接</li>
+                <li><strong>浏览器：</strong>Edge、Chrome、Safari 等现代浏览器（用于充值等操作）</li>
+            </ul>
+        </div>
+        
+        <h3>安装步骤</h3>
+        <div class="steps">
+            <div class="step">
+                <strong>获取插件</strong><br>
+                从 Microsoft AppSource 搜索"芝麻放大镜"或访问我们的官网下载安装包
+            </div>
+            <div class="step">
+                <strong>安装插件</strong><br>
+                在 Word 中点击"插入" → "获取加载项" → 搜索"芝麻放大镜" → 点击"添加"
+            </div>
+            <div class="step">
+                <strong>注册账号</strong><br>
+                首次使用时，点击"注册"按钮，填写手机号和密码（至少8位，包含字母和数字）
+            </div>
+            <div class="step">
+                <strong>开始使用</strong><br>
+                登录后即可开始使用文本审校功能
+            </div>
+        </div>
+        
+        <h2>2. 常见问题</h2>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q1: 如何安装芝麻放大镜？</div>
+            <div class="faq-answer">
+                <p><strong>方法一：通过 AppSource 安装</strong></p>
+                <ol>
+                    <li>打开 Microsoft Word</li>
+                    <li>点击"插入" → "获取加载项"</li>
+                    <li>在搜索框中输入"芝麻放大镜"</li>
+                    <li>点击"添加"按钮</li>
+                    <li>等待安装完成，插件会出现在右侧任务窗格</li>
+                </ol>
+                
+                <p><strong>方法二：手动安装（开发者版）</strong></p>
+                <ol>
+                    <li>从我们的官网下载安装包</li>
+                    <li>解压文件</li>
+                    <li>运行"安装插件.bat"（Windows）或按照说明手动安装（Mac）</li>
+                    <li>重启 Word 后，在"插入" → "我的加载项"中找到芝麻放大镜</li>
+                </ol>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q2: 插件安装后找不到或无法加载？</div>
+            <div class="faq-answer">
+                <p><strong>解决方法：</strong></p>
+                <ul>
+                    <li><strong>检查版本：</strong>确保使用 Office 2016 或更高版本</li>
+                    <li><strong>重启 Word：</strong>完全关闭 Word 后重新打开</li>
+                    <li><strong>检查网络：</strong>确保能访问 www.md-yk.com:4443</li>
+                    <li><strong>查看加载项：</strong>文件 → 选项 → 加载项 → 查看"活动应用程序加载项"</li>
+                    <li><strong>手动添加：</strong>插入 → 我的加载项 → 开发人员加载项 → 芝麻放大镜</li>
+                </ul>
+                
+                <div class="tip">
+                    <strong>提示：</strong>有些情况下，插件需要在"我的加载项" → "开发人员加载项"中手动添加一次，
+                    之后每次启动 Word 时会自动加载。
+                </div>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q3: 如何注册账号？</div>
+            <div class="faq-answer">
+                <ol>
+                    <li>打开芝麻放大镜插件</li>
+                    <li>点击"注册"按钮</li>
+                    <li>输入手机号（中国大陆手机号）</li>
+                    <li>设置密码（至少 8 位，必须包含字母和数字）</li>
+                    <li>点击"注册"完成</li>
+                </ol>
+                
+                <div class="warning">
+                    <strong>注意：</strong>
+                    <ul>
+                        <li>密码必须至少 8 位</li>
+                        <li>必须同时包含字母和数字</li>
+                        <li>一个手机号只能注册一个账号</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q4: 忘记密码怎么办？</div>
+            <div class="faq-answer">
+                <p>请联系客服重置密码：</p>
+                <ul>
+                    <li>微信：15001168567</li>
+                    <li>邮箱：support@md-yk.com</li>
+                    <li>电话：+86 15001168567</li>
+                </ul>
+                <p>提供您的注册手机号，客服会协助您重置密码。</p>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q5: 如何使用审校功能？</div>
+            <div class="faq-answer">
+                <p><strong>选中文本审校：</strong></p>
+                <ol>
+                    <li>在 Word 文档中选中需要审校的文本</li>
+                    <li>在芝麻放大镜面板中点击"审校选中文本"</li>
+                    <li>等待几秒，审校结果会显示在面板中</li>
+                    <li>查看建议并决定是否采纳</li>
+                </ol>
+                
+                <p><strong>全文审校：</strong></p>
+                <ol>
+                    <li>不选中任何文本</li>
+                    <li>点击"全文审校"按钮</li>
+                    <li>系统会审校整篇文档</li>
+                    <li>逐条查看审校建议</li>
+                </ol>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q6: Token 是什么？如何获取？</div>
+            <div class="faq-answer">
+                <p><strong>Token 说明：</strong></p>
+                <ul>
+                    <li>Token 是使用审校服务的计量单位</li>
+                    <li>1 Token 约可审校 1000 个中文字符</li>
+                    <li>每次审校会根据文本长度扣除相应 Token</li>
+                </ul>
+                
+                <p><strong>获取 Token：</strong></p>
+                <ol>
+                    <li>点击面板中的"充值"按钮</li>
+                    <li>选择充值金额（1元 = 1000 Token）</li>
+                    <li>使用微信扫码支付</li>
+                    <li>支付成功后 Token 立即到账</li>
+                </ol>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q7: 支持哪些支付方式？</div>
+            <div class="faq-answer">
+                <p>目前支持：</p>
+                <ul>
+                    <li><strong>微信支付</strong>（主要支付方式）</li>
+                </ul>
+                <p>即将支持：</p>
+                <ul>
+                    <li>支付宝</li>
+                    <li>银行卡支付</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q8: 审校不准确或有误判怎么办？</div>
+            <div class="faq-answer">
+                <p>芝麻放大镜基于 AI 技术，审校结果仅供参考：</p>
+                <ul>
+                    <li><strong>人工判断：</strong>请您自行判断建议是否合理</li>
+                    <li><strong>反馈问题：</strong>如发现明显错误，请反馈给我们帮助改进</li>
+                    <li><strong>专业领域：</strong>专业术语、特殊表达可能准确率较低</li>
+                    <li><strong>最终责任：</strong>您对文档的最终内容负责</li>
+                </ul>
+                
+                <div class="tip">
+                    <strong>建议：</strong>重要文档建议在采纳 AI 建议后，再进行人工复核。
+                </div>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q9: 数据安全吗？会泄露文档内容吗？</div>
+            <div class="faq-answer">
+                <p><strong>我们重视您的隐私和数据安全：</strong></p>
+                <ul>
+                    <li><strong>传输加密：</strong>所有数据通过 HTTPS 加密传输</li>
+                    <li><strong>不存储内容：</strong>审校完成后立即删除文本，不做长期保存</li>
+                    <li><strong>仅处理选中内容：</strong>只发送您选中审校的文本，不访问整个文档</li>
+                    <li><strong>数据隔离：</strong>用户数据严格隔离，不会混用</li>
+                    <li><strong>合规保护：</strong>符合中国《个人信息保护法》要求</li>
+                </ul>
+                <p>详细信息请查看<a href="privacy-policy.html">隐私政策</a></p>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">Q10: 如何注销账户？</div>
+            <div class="faq-answer">
+                <p>如需注销账户，请联系客服：</p>
+                <ul>
+                    <li>微信：15001168567</li>
+                    <li>邮箱：support@md-yk.com</li>
+                </ul>
+                <p><strong>注销说明：</strong></p>
+                <ul>
+                    <li>注销后账户将无法恢复</li>
+                    <li>剩余 Token 可按退款政策处理</li>
+                    <li>个人信息将在 30 天内删除</li>
+                </ul>
+            </div>
+        </div>
+        
+        <h2>3. 错误代码说明</h2>
+        
+        <div class="faq-item">
+            <div class="faq-question">错误：登录失败</div>
+            <div class="faq-answer">
+                <p><strong>可能原因：</strong></p>
+                <ul>
+                    <li>手机号或密码错误</li>
+                    <li>网络连接问题</li>
+                    <li>服务器维护中</li>
+                </ul>
+                <p><strong>解决方法：</strong></p>
+                <ul>
+                    <li>检查手机号和密码是否正确</li>
+                    <li>确认网络连接正常</li>
+                    <li>稍后重试或联系客服</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">错误：Token 不足</div>
+            <div class="faq-answer">
+                <p>当前账户 Token 余额不足以完成审校。</p>
+                <p><strong>解决方法：</strong>点击"充值"按钮购买 Token</p>
+            </div>
+        </div>
+        
+        <div class="faq-item">
+            <div class="faq-question">错误：服务器连接失败</div>
+            <div class="faq-answer">
+                <p><strong>可能原因：</strong></p>
+                <ul>
+                    <li>网络问题</li>
+                    <li>防火墙阻止</li>
+                    <li>服务器维护</li>
+                </ul>
+                <p><strong>解决方法：</strong></p>
+                <ul>
+                    <li>检查网络连接</li>
+                    <li>尝试访问 https://www.md-yk.com:4443</li>
+                    <li>检查防火墙设置</li>
+                    <li>联系 IT 管理员（企业网络）</li>
+                </ul>
+            </div>
+        </div>
+        
+        <h2>4. 高级功能（即将推出）</h2>
+        
+        <ul>
+            <li><strong>自定义词典：</strong>添加专业术语，避免误判</li>
+            <li><strong>审校历史：</strong>查看过往审校记录</li>
+            <li><strong>批量审校：</strong>一次审校多个文档</li>
+            <li><strong>团队协作：</strong>团队共享 Token 池</li>
+            <li><strong>多语言支持：</strong>支持英文、日文等语言审校</li>
+        </ul>
+        
+        <div class="contact-box">
+            <h2>联系技术支持</h2>
+            
+            <p style="font-size: 1.1em; margin-bottom: 20px;">
+                如果以上内容未能解决您的问题，请随时联系我们的技术支持团队：
+            </p>
+            
+            <div class="contact-item">
+                <strong>客服微信：</strong>15001168567
+            </div>
+            
+            <div class="contact-item">
+                <strong>客服电话：</strong>+86 15001168567
+            </div>
+            
+            <div class="contact-item">
+                <strong>电子邮箱：</strong>support@md-yk.com
+            </div>
+            
+            <div class="contact-item">
+                <strong>工作时间：</strong>周一至周五 9:00-18:00（北京时间）
+            </div>
+            
+            <div class="contact-item">
+                <strong>响应时间：</strong>工作日通常 2 小时内回复
+            </div>
+            
+            <p style="margin-top: 20px; font-size: 0.9em;">
+                我们致力于为您提供优质的技术支持服务！
+            </p>
+        </div>
+        
+        <h2>5. 更多资源</h2>
+        
+        <ul>
+            <li><a href="https://www.md-yk.com">官方网站</a></li>
+            <li><a href="privacy-policy.html">隐私政策</a></li>
+            <li><a href="terms-of-service.html">服务条款</a></li>
+            <li><a href="https://www.md-yk.com/updates">更新日志</a></li>
+            <li><a href="https://www.md-yk.com/tutorials">视频教程</a>（即将推出）</li>
+        </ul>
+        
+        <div class="footer">
+            <p>© 2026 北京木铎书态信息服务有限责任公司 版权所有</p>
+            <p>技术支持团队竭诚为您服务</p>
+            <p>
+                <a href="https://www.md-yk.com">返回首页</a> | 
+                <a href="privacy-policy.html">隐私政策</a> | 
+                <a href="terms-of-service.html">服务条款</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

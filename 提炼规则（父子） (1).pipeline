@@ -1,0 +1,640 @@
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/volcengine:0.0.2@0282991493ca47557b180e97ffc711eab931c162a506ade368f1f54790548c77
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/volcengine_maas:0.0.45@0649da5ab543027f73ac1146b304fb3179f6e770be1889d4d45c8a5cdcd97da7
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: bowenliang123/md_exporter:2.0.0@13e1aca1995328e41c080ff9f7f6d898df60ff74a3f4d98d6de4b18ab5b92c2e
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/dify_extractor:0.0.8@2cf530167705cd0bf54c64d297181820a2862564db9b75e0bd0e93935b8ee9ea
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/qa_chunk:0.0.8@1fed9644646bdd48792cdf5a1d559a3df336bd3a8edb0807227499fb56dce3af
+    version: null
+kind: rag_pipeline
+rag_pipeline:
+  description: ''
+  icon: ''
+  icon_background: ''
+  icon_type: emoji
+  icon_url: null
+  name: 提炼规则（父子）
+version: 0.1.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: datasource
+        targetType: tool
+      id: 1772717839453-source-1772717847326-target
+      source: '1772717839453'
+      sourceHandle: source
+      target: '1772717847326'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: variable-aggregator
+      id: 1772717847326-source-1772717879613-target
+      source: '1772717847326'
+      sourceHandle: source
+      target: '1772717879613'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: llm
+      id: 1772717879613-source-1772717888205-target
+      source: '1772717879613'
+      sourceHandle: source
+      target: '1772717888205'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: tool
+      id: 1772717888205-source-1772769354627-target
+      source: '1772717888205'
+      sourceHandle: source
+      target: '1772769354627'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: tool
+      id: 1772769354627-source-1772769396219-target
+      source: '1772769354627'
+      sourceHandle: source
+      target: '1772769396219'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: tool
+        targetType: knowledge-index
+      id: 1772769396219-source-knowledgeBase-target
+      source: '1772769396219'
+      sourceHandle: source
+      target: knowledgeBase
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: 1772717888205-fail-branch-1773489169551-target
+      source: '1772717888205'
+      sourceHandle: fail-branch
+      target: '1773489169551'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        datasource_configurations: {}
+        datasource_label: File
+        datasource_name: upload-file
+        datasource_parameters: {}
+        fileExtensions:
+        - txt
+        - markdown
+        - mdx
+        - pdf
+        - html
+        - xlsx
+        - xls
+        - vtt
+        - properties
+        - doc
+        - docx
+        - csv
+        - eml
+        - msg
+        - pptx
+        - xml
+        - epub
+        - ppt
+        - md
+        plugin_id: langgenius/file
+        plugin_unique_identifier: langgenius/file:0.0.1@dify
+        provider_name: file
+        provider_type: local_file
+        selected: false
+        title: File
+        type: datasource
+      height: 52
+      id: '1772717839453'
+      position:
+        x: 540
+        y: 275
+      positionAbsolute:
+        x: 540
+        y: 275
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        chunk_structure: qa_model
+        embedding_model: embedding
+        embedding_model_provider: langgenius/volcengine_maas/volcengine_maas
+        index_chunk_variable_selector:
+        - '1772769396219'
+        - result
+        indexing_technique: high_quality
+        keyword_number: 10
+        retrieval_model:
+          reranking_enable: false
+          reranking_mode: weighted_score
+          reranking_model:
+            reranking_model_name: ''
+            reranking_provider_name: ''
+          score_threshold: 0
+          score_threshold_enabled: false
+          search_method: hybrid_search
+          top_k: 2
+          weights:
+            keyword_setting:
+              keyword_weight: 0.3
+            vector_setting:
+              embedding_model_name: embedding
+              embedding_provider_name: langgenius/volcengine_maas/volcengine_maas
+              vector_weight: 0.7
+            weight_type: null
+        selected: false
+        summary_index_setting:
+          enable: null
+          model_name: null
+          model_provider_name: null
+          summary_prompt: null
+        title: 知识库
+        type: knowledge-index
+      height: 114
+      id: knowledgeBase
+      position:
+        x: 1167.1571656651038
+        y: 279.9057006009376
+      positionAbsolute:
+        x: 1167.1571656651038
+        y: 279.9057006009376
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        is_team_authorization: true
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: the file to be parsed (support pdf, xls, xlsx, md, markdown, mdx,
+              htm, html, pptx, docx, csv, json, yaml, yml)
+            ja_JP: the file to be parsed (support pdf, xls, xlsx, md, markdown, mdx,
+              htm, html, pptx, docx, csv, json, yaml, yml)
+            pt_BR: o arquivo a ser analisado (suporta pdf, xls, xlsx, md, markdown,
+              mdx, htm, html, pptx, docx, csv, json, yaml, yml)
+            zh_Hans: 用于解析的文件 (支持 pdf, xls, xlsx, md, markdown, mdx, htm, html, pptx,
+              docx, csv, json, yaml, yml)
+          label:
+            en_US: file
+            ja_JP: file
+            pt_BR: file
+            zh_Hans: file
+          llm_description: the file to be parsed (support pdf, xls, xlsx, md, markdown,
+            mdx, htm, html, pptx, docx, csv, json, yaml, yml)
+          max: null
+          min: null
+          name: file
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: file
+        params:
+          file: ''
+        plugin_id: langgenius/dify_extractor
+        plugin_unique_identifier: langgenius/dify_extractor:0.0.8@2cf530167705cd0bf54c64d297181820a2862564db9b75e0bd0e93935b8ee9ea
+        provider_icon: /console/api/workspaces/current/plugin/icon?tenant_id=3289aa07-4b28-47a8-9fb9-c85e1bea0431&filename=59c233d363aeda0c93b8d682d458987c5b6a20f0ea6a85802cccf670cd2ddf5a.svg
+        provider_id: langgenius/dify_extractor/dify_extractor
+        provider_name: langgenius/dify_extractor/dify_extractor
+        provider_type: builtin
+        selected: false
+        title: Dify文本提取器
+        tool_configurations: {}
+        tool_description: Dify Extractor
+        tool_label: Dify文本提取器
+        tool_name: dify_extractor
+        tool_node_version: '2'
+        tool_parameters:
+          file:
+            type: variable
+            value:
+            - '1772717839453'
+            - file
+        type: tool
+      height: 52
+      id: '1772717847326'
+      position:
+        x: 540
+        y: 409
+      positionAbsolute:
+        x: 540
+        y: 409
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        output_type: string
+        selected: false
+        title: 变量聚合器
+        type: variable-aggregator
+        variables:
+        - - '1772717847326'
+          - text
+      height: 108
+      id: '1772717879613'
+      position:
+        x: 540
+        y: 540.851301645003
+      positionAbsolute:
+        x: 540
+        y: 540.851301645003
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        error_strategy: fail-branch
+        model:
+          completion_params:
+            temperature: 0.7
+            thinking: disabled
+          mode: chat
+          name: doubao-seed-2-0-mini-260215
+          provider: langgenius/volcengine/volcengine
+        prompt_template:
+        - id: cb607633-6139-4979-a863-3eb6e578f97d
+          role: system
+          text: '根据 {{#1772717879613.output#}} 生成一组“检索词-内容”对。以 Markdown 表格形式输出，第一列为序号，第二列为检索词，第三列为内容。确保表格格式可轻松转换为
+            CSV 文件。
+
+
+            内容的提炼方式：先根据{{#1772717879613.output#}}提炼用词规则，没有用词规则不用输出。检索词的提炼方式：提炼用词规则里的固定词组、专有名词。
+
+
+            示例输出格式：
+
+            | 索引 | 检索词| 内容 |
+
+            |--- ---|-- ----|----- -|
+
+            | 1       | 中国科学院、中科院。|中国科学院官方简称是 “中国科学院”，不得使用 “中科院” 作为简称。|
+
+            | 2       | 全球领先、国家级、最高级。| 禁止使用未经证实的夸大性词语，如 “全球领先”“国家级”“最高级”。|
+
+
+            指令说明：
+
+            阅读并理解输入文本。
+
+            提取关键信息，生成有意义的用词规则和核心语义。
+
+            用词规则和核心语义保持简洁、具体、准确、完整、清晰。
+
+            输入文本为中文内容，所有输出必须使用中文，严禁使用英文或其他语言。输入文本的语言与输出文本的语言保持一致。'
+        selected: false
+        title: LLM
+        type: llm
+        vision:
+          enabled: false
+      height: 124
+      id: '1772717888205'
+      position:
+        x: 842.2466707323479
+        y: 123.3718171403915
+      positionAbsolute:
+        x: 842.2466707323479
+        y: 123.3718171403915
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        is_team_authorization: true
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Input text of single Markdown table
+            ja_JP: Input text of single Markdown table
+            pt_BR: Input text of single Markdown table
+            zh_Hans: 单个Markdown格式文本
+          label:
+            en_US: Markdown table text
+            ja_JP: Markdown table text
+            pt_BR: Markdown table text
+            zh_Hans: Markdown 表格文本
+          llm_description: ''
+          max: null
+          min: null
+          name: md_text
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Optional custom output file name, and the filename suffix is not
+              required.
+            ja_JP: Optional custom output file name, and the filename suffix is not
+              required.
+            pt_BR: Optional custom output file name, and the filename suffix is not
+              required.
+            zh_Hans: 可选的自定义输出文件名，后缀名无需指定
+          label:
+            en_US: Output Filename
+            ja_JP: Output Filename
+            pt_BR: Output Filename
+            zh_Hans: 输出文件名
+          llm_description: ''
+          max: null
+          min: null
+          name: output_filename
+          options: []
+          placeholder: null
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: string
+        params:
+          md_text: ''
+          output_filename: ''
+        plugin_id: bowenliang123/md_exporter
+        plugin_unique_identifier: bowenliang123/md_exporter:2.0.0@13e1aca1995328e41c080ff9f7f6d898df60ff74a3f4d98d6de4b18ab5b92c2e
+        provider_icon: /console/api/workspaces/current/plugin/icon?tenant_id=3289aa07-4b28-47a8-9fb9-c85e1bea0431&filename=f0bad95cda1671b4e49f0e05df6122ef9ec5d554e138f128795d11d3806c00ef.svg
+        provider_id: bowenliang123/md_exporter/md_exporter
+        provider_name: bowenliang123/md_exporter/md_exporter
+        provider_type: builtin
+        selected: false
+        title: Markdown 转 CSV 文件
+        tool_configurations: {}
+        tool_description: 将 Markdown 表格转换为 CSV 文件的工具
+        tool_label: Markdown 转 CSV 文件
+        tool_name: md_to_csv
+        tool_node_version: '2'
+        tool_parameters:
+          md_text:
+            type: mixed
+            value: '{{#1772717888205.text#}}'
+          output_filename:
+            type: mixed
+            value: /LLM 检索词-内容
+        type: tool
+      height: 52
+      id: '1772769354627'
+      position:
+        x: 853.7336542823184
+        y: 458.41583609990033
+      positionAbsolute:
+        x: 853.7336542823184
+        y: 458.41583609990033
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        is_team_authorization: true
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: The file you want to extract QA from.
+            ja_JP: The file you want to extract QA from.
+            pt_BR: The file you want to extract QA from.
+            zh_Hans: 你想要提取 QA 的文件。
+          label:
+            en_US: Input File
+            ja_JP: Input File
+            pt_BR: Input File
+            zh_Hans: 输入文件
+          llm_description: The file you want to extract QA from.
+          max: null
+          min: null
+          name: input_file
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: file
+        - auto_generate: null
+          default: 0
+          form: llm
+          human_description:
+            en_US: Column number for question.
+            ja_JP: Column number for question.
+            pt_BR: Column number for question.
+            zh_Hans: 问题所在的列。
+          label:
+            en_US: Column number for question
+            ja_JP: Column number for question
+            pt_BR: Column number for question
+            zh_Hans: 问题所在的列
+          llm_description: The column number for question, the format of the column
+            number must be an integer.
+          max: null
+          min: null
+          name: question_column
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: number
+        - auto_generate: null
+          default: 1
+          form: llm
+          human_description:
+            en_US: Column number for answer.
+            ja_JP: Column number for answer.
+            pt_BR: Column number for answer.
+            zh_Hans: 答案所在的列。
+          label:
+            en_US: Column number for answer
+            ja_JP: Column number for answer
+            pt_BR: Column number for answer
+            zh_Hans: 答案所在的列
+          llm_description: The column number for answer, the format of the column
+            number must be an integer.
+          max: null
+          min: null
+          name: answer_column
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: number
+        params:
+          answer_column: ''
+          input_file: ''
+          question_column: ''
+        plugin_id: langgenius/qa_chunk
+        plugin_unique_identifier: langgenius/qa_chunk:0.0.8@1fed9644646bdd48792cdf5a1d559a3df336bd3a8edb0807227499fb56dce3af
+        provider_icon: /console/api/workspaces/current/plugin/icon?tenant_id=3289aa07-4b28-47a8-9fb9-c85e1bea0431&filename=6a4c7b802bbc77ce2bab6433182e1080c1ee095b5528dc4331712ffd695dabb0.svg
+        provider_id: langgenius/qa_chunk/qa_chunk
+        provider_name: langgenius/qa_chunk/qa_chunk
+        provider_type: builtin
+        selected: false
+        title: QA 分块
+        tool_configurations: {}
+        tool_description: 一个用于 QA 分块模式的工具。
+        tool_label: QA 分块
+        tool_name: qa_chunk
+        tool_node_version: '2'
+        tool_parameters:
+          answer_column:
+            type: constant
+            value: 2
+          input_file:
+            type: variable
+            value:
+            - '1772769354627'
+            - files
+          question_column:
+            type: constant
+            value: 1
+        type: tool
+      height: 52
+      id: '1772769396219'
+      position:
+        x: 842.2466707323479
+        y: 566.0175807699964
+      positionAbsolute:
+        x: 842.2466707323479
+        y: 566.0175807699964
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.7
+          mode: chat
+          name: doubao-seed-1-8-251228
+          provider: langgenius/volcengine/volcengine
+        prompt_template:
+        - id: 59aa6a09-21ed-40bf-8cbc-279dfcca805f
+          role: system
+          text: '根据 {{#1772717879613.output#}} 生成一组"检索词-内容"对。以 Markdown 表格形式输出，第一列为序号，第二列为检索词，第三列为内容。确保表格格式可轻松转换为
+            CSV 文件。
+
+
+            内容的提炼方式：先根据{{#1772717879613.output#}}提炼用词规则，没有用词规则不用输出。检索词的提炼方式：提炼用词规则里的固定词组、专有名词。
+
+
+            示例输出格式：
+
+            | 索引 | 检索词| 内容 |
+
+            |--- ---|-- ----|----- -|
+
+            | 1       | 中国科学院、中科院。|中国科学院官方简称是 "中国科学院"，不得使用 "中科院" 作为简称。|
+
+            | 2       | 全球领先、国家级、最高级。| 禁止使用未经证实的夸大性词语，如 "全球领先""国家级""最高级"。|
+
+
+            指令说明：
+
+            阅读并理解输入文本。
+
+            提取关键信息，生成有意义的用词规则和核心语义。
+
+            用词规则和核心语义保持简洁、具体、准确、完整、清晰。
+
+            输入文本为中文内容，所有输出必须使用中文，严禁使用英文或其他语言。输入文本的语言与输出文本的语言保持一致。'
+        selected: true
+        title: LLM 2
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1773489169551'
+      position:
+        x: 853.7336542823184
+        y: 318.67616510049356
+      positionAbsolute:
+        x: 853.7336542823184
+        y: 318.67616510049356
+      selected: true
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: -460.4059461836953
+      y: -31.858172154173644
+      zoom: 0.8705505632961246
+  rag_pipeline_variables: []

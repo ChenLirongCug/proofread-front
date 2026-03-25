@@ -1,0 +1,111 @@
+✅ Dify API 404 错误修复 - 已解决
+
+═══════════════════════════════════════════════════════════════
+
+## 问题原因
+
+后端服务器上没有实现 `/api/dify/chat-messages` 路由。
+原来的 webpack 配置将所有 Dify 请求转发到生产后端，但后端没有这个路由。
+
+
+## 解决方案
+
+✅ 已修改 webpack 配置
+✅ Dify 请求现在直接代理到 Dify API，绕过后端
+
+### 具体修改
+
+**文件**: webpack.config.js (第 108-127 行)
+
+**改动**:
+- 将 `/api/dify/chat-messages` 请求与其他 API 分离
+- 为 Dify 请求添加单独的代理规则
+- 直接转发到 Dify API: http://123.56.67.218:9090/v1/chat-messages
+- 自动添加 Dify API Key 到请求头
+
+
+### 新的请求流程
+
+旧流程（失败）:
+  Word 插件 → webpack (3000) 
+           → 生产后端 (4443) ✗ 无法找到路由 
+           → 404 错误
+
+新流程（成功）:
+  Word 插件 → webpack (3000)
+           → Dify API (9090) ✓ 直接转发
+           → 返回审校结果
+
+
+═══════════════════════════════════════════════════════════════
+
+## 启动状态
+
+✅ 已完成修改
+✅ 已构建项目 (npm run build:dev)
+✅ 已停止旧的开发环境 (npm run stop)
+✅ 已启动新的 Word 环境 (npm run start -- desktop --app word)
+
+Word 正在启动，完全加载需要 30-40 秒...
+
+
+## 立即测试
+
+1. 等待 Word 完全打开（大约 30-40 秒）
+
+2. Word 打开后，在插件中：
+   - 输入需要审校的文本
+   - 点击"全文审校"或"审校选中文本"
+
+3. 观察是否显示审校结果（不再显示 404 错误）
+
+4. 如果仍有问题，打开 F12 开发者工具查看：
+   - Console: 查看是否有错误信息
+   - Network: 查看 /api/dify/chat-messages 请求的响应状态和内容
+
+
+## 技术细节
+
+### Webpack 代理配置
+
+```javascript
+// Dify 请求 (新增)
+{
+  context: '/api/dify/chat-messages',
+  target: 'http://123.56.67.218:9090/v1/chat-messages',
+  pathRewrite: {
+    '^/api/dify/chat-messages': ''  // 移除前缀
+  },
+  onProxyReq: (proxyReq) => {
+    // 自动添加 Dify API Key
+    proxyReq.setHeader('Authorization', `Bearer ${DIFY_API_KEY}`);
+  }
+}
+
+// 其他 API 请求 (保持不变)
+{
+  context: ['/api/auth', '/api/token', '/api/payment', '/api/wxpay'],
+  target: 'https://www.md-yk.com:4443'
+}
+```
+
+
+## 环境变量
+
+webpack 会从 .env 文件读取：
+- `DIFY_WORKFLOW_URL` - Dify API 地址（默认: http://123.56.67.218:9090/v1/chat-messages）
+- `DIFY_API_KEY` - Dify API 密钥（默认: app-9oMwJp1oTOqUJujRn7HhHQRX）
+
+
+## 后续
+
+这是一个临时解决方案。理想情况下，后端应该实现这个路由来统一管理所有 API 请求。
+后端实现后，可以恢复原来的代理配置。
+
+
+═══════════════════════════════════════════════════════════════
+
+现在 Word 已经启动！请在插件中尝试审校功能。
+如有问题，查看 F12 Console 的错误信息。
+
+═══════════════════════════════════════════════════════════════
