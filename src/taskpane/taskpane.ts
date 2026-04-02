@@ -76,19 +76,72 @@ async function ensureQuotaForProofread(text: string): Promise<{ requiredChars: n
     throw new Error('未获取到账号');
   }
 
-  // 审校链路统一按“账号”查询与扣减，避免依赖登录态
-  const currentBalance = await getTokenBalanceByAccount(account);
-  if (currentBalance < requiredChars) {
-    showQuotaInsufficient(requiredChars, currentBalance);
-    throw new Error(`QUOTA_INSUFFICIENT:${requiredChars}:${currentBalance}`);
-  }
+  try {
+    // 审校链路统一按"账号"查询与扣减，避免依赖登录态
+    const currentBalance = await getTokenBalanceByAccount(account);
+    if (currentBalance < requiredChars) {
+      showQuotaInsufficient(requiredChars, currentBalance);
+      throw new Error(`QUOTA_INSUFFICIENT:${requiredChars}:${currentBalance}`);
+    }
 
-  const remainingBalance = await deductTokensByAccount(requiredChars, account);
-  await refreshQuotaDisplays();
-  return { requiredChars, remainingBalance };
+    const remainingBalance = await deductTokensByAccount(requiredChars, account);
+    await refreshQuotaDisplays();
+    return { requiredChars, remainingBalance };
+  } catch (e: any) {
+    const msg = String(e?.message || '');
+    if (msg.startsWith('QUOTA_INSUFFICIENT:')) throw e;
+    // 仅在网络完全不可达时跳过（开发调试用）；正常业务错误一律上抛
+    const isNetworkError = msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('ECONNREFUSED');
+    if (isNetworkError && process.env.NODE_ENV !== 'production') {
+      console.warn('[DEV] 后端网络不可达，跳过额度检查继续审校:', msg);
+      return { requiredChars, remainingBalance: Infinity };
+    }
+    throw e;
+  }
 }
 
 // ========== 认证 API ==========
+
+// MAC 自动登录（免密码），在初始化时自动调用
+async function autoLoginWithMac(): Promise<void> {
+  // 如果已有有效 token，先验证它
+  const existingToken = getAuthToken();
+  if (existingToken) {
+    try {
+      const verifyRes = await fetch(`${API_BASE_URL}/api/auth/verify`, {
+        headers: { 'Authorization': `Bearer ${existingToken}` },
+      });
+      if (verifyRes.ok) {
+        console.log('[AutoLogin] 已有有效 token，跳过自动登录');
+        return;
+      }
+    } catch (_) { /* token 无效，继续自动登录 */ }
+    clearAuthToken();
+  }
+
+  const mac = await getUserMac();
+  if (!mac || mac === 'default') {
+    console.warn('[AutoLogin] 无法获取 MAC 地址，跳过自动登录');
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/auto-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account: mac }),
+    });
+    const data = await response.json();
+    if (data.code === 0 && data.data?.token) {
+      saveAuthToken(data.data.token);
+      console.log('[AutoLogin] MAC 自动登录成功，account:', mac);
+    } else {
+      console.warn('[AutoLogin] 自动登录失败:', data.message);
+    }
+  } catch (e) {
+    console.warn('[AutoLogin] 自动登录请求失败（后端可能不可用）:', e);
+  }
+}
 
 // 注册
 async function registerUser(account: string) {
@@ -155,7 +208,7 @@ async function loginUser(account: string) {
 
 // ========== Token API ==========
 
-// 查询 Token 余额
+// 查询 Token 余额（使用无鉴权的账号端点）
 async function getTokenBalanceByAccount(account: string) {
   const response = await fetch(`${API_BASE_URL}/api/token/account-balance?account=${encodeURIComponent(account)}`);
   const data = await response.json();
@@ -171,13 +224,11 @@ async function getTokenBalance(account?: string) {
   return getTokenBalanceByAccount(accountForQuery);
 }
 
-// 扣减 Token（审校时调用）
+// 扣减 Token（审校时调用，使用无鉴权的账号端点）
 async function deductTokensByAccount(amount: number, account: string) {
   const response = await fetch(`${API_BASE_URL}/api/token/account-deduct`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ account, amount, businessType: 'proofreading' }),
   });
 
@@ -187,8 +238,9 @@ async function deductTokensByAccount(amount: number, account: string) {
     return Number(data.data.remainingBalance || 0);
   }
 
-  if (data.code === 3001) {
-    const available = Number(data?.data?.availableBalance || 0);
+  // 余额不足
+  if (data.code === 3001 || (data.message && data.message.includes('不足'))) {
+    const available = Number(data?.data?.availableBalance || data?.data?.remainingBalance || 0);
     const required = Number(data?.data?.required || amount);
     showQuotaInsufficient(required, available);
     throw new Error(`QUOTA_INSUFFICIENT:${required}:${available}`);
@@ -743,6 +795,9 @@ function initializeUI() {
   
   // 初始化文件上传功能
   setupUploadHandlers();
+
+  // 自动用 MAC 地址登录获取 JWT token
+  autoLoginWithMac().catch(e => console.warn('[initializeUI] autoLoginWithMac failed:', e));
 }
 
 function initMainPageHeader() {
@@ -833,6 +888,18 @@ const DIFY_DATASET_API_BASE = process.env.NODE_ENV === 'production'
   : '/api/dify/dataset';
 // API Key 由代理层注入，客户端不再直接使用
 const DIFY_DATASET_API_KEY = ""; // 由 webpack proxy 的 onProxyReq 设置
+const SHOULD_SEND_DATASET_AUTH_FROM_CLIENT = process.env.NODE_ENV === 'production' && !!DIFY_DATASET_API_KEY;
+
+function buildDatasetHeaders(withJsonContentType = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (SHOULD_SEND_DATASET_AUTH_FROM_CLIENT) {
+    headers.Authorization = `Bearer ${DIFY_DATASET_API_KEY}`;
+  }
+  if (withJsonContentType) {
+    headers["Content-Type"] = "application/json";
+  }
+  return headers;
+}
 // 流水线知识库（提炼规则库）—— 负责 QA 生成，处理后内容移入用户库
 const PIPELINE_DATASET_ID = "58e01141-c6e4-44d1-a836-121c9813df78";
 const DIFY_DATASET_CACHE_PREFIX = "dify_dataset_id_";
@@ -1604,8 +1671,8 @@ async function getOrCreateUserDatasetId(mac: string): Promise<string> {
     .map((ownerId) => window.localStorage.getItem(DIFY_DATASET_CACHE_PREFIX + ownerId))
     .find(Boolean) || "";
 
-  const authHeaders = { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` };
-  const jsonHeaders = { ...authHeaders, "Content-Type": "application/json" };
+  const authHeaders = buildDatasetHeaders();
+  const jsonHeaders = buildDatasetHeaders(true);
 
   // 验证缓存 ID 并获取知识库详情（通过 runtime_mode 判断是否已是 pipeline 库）
   const needsUpgrade = window.localStorage.getItem(PIPELINE_DSL_NEEDS_UPGRADE_KEY) === "1";
@@ -1645,7 +1712,22 @@ async function getOrCreateUserDatasetId(mac: string): Promise<string> {
   // 规则：始终复用名称为「私有库」的知识库，不再按账号/设备拆分新建。
   for (let page = 1; page <= 5; page++) {
     const listResp = await fetch(`${DIFY_DATASET_API_BASE}/datasets?page=${page}&limit=100`, { headers: jsonHeaders });
-    if (!listResp.ok) throw new Error(`获取知识库列表失败: ${listResp.status}`);
+    if (!listResp.ok) {
+      let detail = '';
+      try {
+        const errJson = await listResp.json();
+        detail = errJson?.message || errJson?.error || '';
+      } catch {
+        detail = await listResp.text().catch(() => '');
+      }
+      if (listResp.status === 401) {
+        throw new Error(
+          `获取知识库列表失败: 401。请在 .env 配置 DIFY_DATASET_API_KEY（知识库 API Key，通常不是 app- 前缀）；` +
+          `当前 app- 应用 Key 无法访问 /v1/datasets。${detail ? ` 详情: ${detail}` : ''}`
+        );
+      }
+      throw new Error(`获取知识库列表失败: ${listResp.status}${detail ? ` - ${detail}` : ''}`);
+    }
     const listData = await listResp.json();
     const items: any[] = listData.data || [];
     const existing = items.find((d: any) => ownerIds.includes(normalizeDatasetOwnerId(d.name)));
@@ -1797,7 +1879,7 @@ async function consoleUploadToDataset(
   try {
     const listResp = await fetch(
       `${DIFY_DATASET_API_BASE}/datasets/${datasetId}/documents?page=1&limit=100`,
-      { headers: { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` } }
+      { headers: buildDatasetHeaders() }
     );
     if (listResp.ok) {
       const listJson = await listResp.json();
@@ -1837,7 +1919,9 @@ async function consoleUploadToDataset(
   if (!runResp.ok) {
     let msg = `触发 pipeline 工作流失败 (${runResp.status})`;
     try { msg = JSON.parse(runText)?.message || msg; } catch (_) {}
-    throw new Error(msg);
+    const err: any = new Error(msg);
+    err.details = runText.slice(0, 1200);
+    throw err;
   }
   if (onProgress) onProgress(80);
 
@@ -1859,7 +1943,7 @@ async function consoleUploadToDataset(
       try {
         const listResp = await fetch(
           `${DIFY_DATASET_API_BASE}/datasets/${datasetId}/documents?page=1&limit=100`,
-          { headers: { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` } }
+          { headers: buildDatasetHeaders() }
         );
         if (listResp.ok) {
           const listJson = await listResp.json();
@@ -1879,6 +1963,45 @@ async function consoleUploadToDataset(
   if (!docId) throw new Error('pipeline 工作流执行后未找到新建文档，请稍后重试');
   if (onProgress) onProgress(100);
   return { documentId: docId, batch, preRunDocIds };
+}
+
+function isDifyExtractorPreviewError(err: any): boolean {
+  const msg = String(err?.message || err || '').toLowerCase();
+  const details = String(err?.details || err?.raw || '').toLowerCase();
+  const combined = `${msg}\n${details}`;
+  return (
+    combined.includes('an error occurred in the langgenius/dify_extractor') ||
+    combined.includes('langgenius/dify_extractor') ||
+    combined.includes('dify_extractor') ||
+    combined.includes('file-preview') ||
+    combined.includes('/file-preview?') ||
+    combined.includes('api:5001/files/') ||
+    (combined.includes('httpstatuserror') && combined.includes('500')) ||
+    (combined.includes('internal server error') && combined.includes('500'))
+  );
+}
+
+async function uploadToDatasetWithRetry(
+  datasetId: string,
+  file: File,
+  onProgress?: (p: number) => void,
+  maxAttempts = 3
+): Promise<{ documentId: string; batch: string; uploadFileId: string }> {
+  let lastError: any = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      if (attempt > 1) {
+        console.warn(`[UploadRetry] 第 ${attempt}/${maxAttempts} 次重试直传到 dataset=${datasetId}`);
+      }
+      return await uploadToDataset(datasetId, file, onProgress);
+    } catch (e) {
+      lastError = e;
+      const retriable = isDifyExtractorPreviewError(e) || /500|502|503|timeout|network/i.test(String(e?.message || e || ''));
+      if (!retriable || attempt >= maxAttempts) break;
+      await new Promise(r => setTimeout(r, 1200 * attempt));
+    }
+  }
+  throw lastError || new Error('上传失败');
 }
 
 /**
@@ -1913,7 +2036,7 @@ async function waitForPipelineSegments(
     try {
       const listResp = await fetch(
         `${DIFY_DATASET_API_BASE}/datasets/${datasetId}/documents?page=1&limit=100`,
-        { headers: { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` } }
+        { headers: buildDatasetHeaders() }
       );
       if (listResp.ok) {
         const docs: any[] = (await listResp.json()).data || [];
@@ -1978,8 +2101,7 @@ async function triggerPipelineRun(
     {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${DIFY_DATASET_API_KEY}`,
-        "Content-Type": "application/json"
+        ...buildDatasetHeaders(true)
       },
       body: JSON.stringify({
         inputs: {},
@@ -2017,7 +2139,7 @@ async function waitForPipelineDoc(
     try {
       const resp = await fetch(
         `${DIFY_DATASET_API_BASE}/datasets/${pipeDatasetId}/documents?page=1&limit=50`,
-        { headers: { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` } }
+        { headers: buildDatasetHeaders() }
       );
       if (!resp.ok) { console.warn(`[PipelineDoc] 轮询返回 ${resp.status}，继续等待`); continue; }
       const json = await resp.json();
@@ -2047,7 +2169,7 @@ async function waitForIndexing(
     try {
       const resp = await fetch(
         `${DIFY_DATASET_API_BASE}/datasets/${datasetId}/documents/${batch}/indexing-status`,
-        { headers: { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` } }
+        { headers: buildDatasetHeaders() }
       );
       if (!resp.ok) {
         console.warn(`[Dataset] 轮询状态返回 ${resp.status}，继续等待...`);
@@ -2089,7 +2211,7 @@ async function fetchDocumentSegments(
   while (true) {
     const resp = await fetch(
       `${DIFY_DATASET_API_BASE}/datasets/${datasetId}/documents/${documentId}/segments?page=${page}&limit=100`,
-      { headers: { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}`, "Content-Type": "application/json" } }
+      { headers: buildDatasetHeaders(true) }
     );
     if (!resp.ok) throw new Error(`读取分段失败 (${resp.status})`);
     const json = await resp.json();
@@ -2116,8 +2238,8 @@ async function writeQASegmentsToDataset(
   name: string,
   segments: Array<{ content: string; answer: string; keywords: string[] }>
 ): Promise<void> {
-  const authHeader = { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` };
-  const jsonHeaders = { ...authHeader, "Content-Type": "application/json" };
+  const authHeader = buildDatasetHeaders();
+  const jsonHeaders = buildDatasetHeaders(true);
 
   // 判断是否为 QA 模式（至少一条分段有非空 answer）
   const isQAMode = segments.some(s => s.answer && s.answer.trim().length > 0);
@@ -2221,13 +2343,14 @@ async function handleFileUpload(file: File) {
   progressContainer.style.display = 'block';
   resetProgressBar();
 
+  let userDatasetId = "";
   try {
     // 步骤 1：获取用户 MAC & 确保用户专属知识库存在
     showUploadStatus('正在准备用户知识库…', 'loading');
     updateProgressBar(5);
     const mac = await getUserMac();
     console.log(`[Upload] Step1: mac=${mac}`);
-    const userDatasetId = await getOrCreateUserDatasetId(mac);
+    userDatasetId = await getOrCreateUserDatasetId(mac);
     console.log(`[Upload] Step1: userDatasetId=${userDatasetId}`);
     updateProgressBar(10);
 
@@ -2239,10 +2362,21 @@ async function handleFileUpload(file: File) {
       let pipePreRunIds = new Set<string>();
       if (DIFY_CONSOLE_API_BASE) {
         // Console API 上传：与 Dify UI 手动上传路径完全相同，自动触发完整 pipeline workflow
-        ({ documentId: pipeDocId, batch: pipeBatch, preRunDocIds: pipePreRunIds } = await consoleUploadToDataset(userDatasetId, file, mac, (p) => {
-          updateProgressBar(10 + p * 0.2);
-        }));
-        console.log(`[Upload⚡] Console上传完成，pipeDocId=${pipeDocId}, batch=${pipeBatch}`);
+        try {
+          ({ documentId: pipeDocId, batch: pipeBatch, preRunDocIds: pipePreRunIds } = await consoleUploadToDataset(userDatasetId, file, mac, (p) => {
+            updateProgressBar(10 + p * 0.2);
+          }));
+          console.log(`[Upload⚡] Console上传完成，pipeDocId=${pipeDocId}, batch=${pipeBatch}`);
+        } catch (e) {
+          if (!isDifyExtractorPreviewError(e)) throw e;
+          console.warn('[Upload⚡] dify_extractor 预览失败，自动降级为 Dataset 直传:', e);
+          showUploadStatus('提取插件异常，已自动切换为直传模式继续上传…', 'loading');
+          ({ documentId: pipeDocId, batch: pipeBatch } = await uploadToDatasetWithRetry(userDatasetId, file, (p) => {
+            updateProgressBar(10 + p * 0.2);
+          }, 3));
+          pipePreRunIds = new Set<string>();
+          console.log(`[Upload⚡] 降级直传完成，pipeDocId=${pipeDocId}, batch=${pipeBatch}`);
+        }
       } else {
         // 生产兜底：Dataset API 上传（无 Console API 时使用）
         ({ documentId: pipeDocId, batch: pipeBatch } = await uploadToDataset(userDatasetId, file, (p) => {
@@ -2269,7 +2403,16 @@ async function handleFileUpload(file: File) {
       updateProgressBar(100);
 
       if (pipeSegs.length === 0) {
-        showUploadStatus(`❌ 流水线处理完成但 4 分钟内未生成分段，请检查 Dify pipeline 配置`, 'error');
+        console.warn('[Upload⚡] 4分钟内未生成分段，自动降级为原文件直传');
+        showUploadStatus('流水线暂未产出分段，自动切换为原文件直传…', 'loading');
+        const { batch: rawBatch } = await uploadToDatasetWithRetry(userDatasetId, file, (p) => {
+          updateProgressBar(35 + p * 0.55);
+        }, 3);
+        await waitForIndexing(userDatasetId, rawBatch, (pct) => {
+          updateProgressBar(70 + pct * 0.3);
+        });
+        updateProgressBar(100);
+        showUploadStatus(`✅ 已存入固定知识库「${FIXED_PRIVATE_DATASET_NAME}」：${file.name}（流水线超时，已自动原文件直传）`, 'success');
       } else {
         showUploadStatus(`✅ 已通过流水线存入固定知识库「${FIXED_PRIVATE_DATASET_NAME}」：${file.name}（${pipeSegs.length} 个分段）`, 'success');
         setTimeout(() => {
@@ -2289,9 +2432,19 @@ async function handleFileUpload(file: File) {
     let pipelineDocId: string, pipelineBatch: string;
     let pipelinePreRunIds = new Set<string>();
     if (DIFY_CONSOLE_API_BASE) {
-      ({ documentId: pipelineDocId, batch: pipelineBatch, preRunDocIds: pipelinePreRunIds } = await consoleUploadToDataset(PIPELINE_DATASET_ID, file, mac, (p) => {
-        updateProgressBar(10 + p * 0.2);
-      }));
+      try {
+        ({ documentId: pipelineDocId, batch: pipelineBatch, preRunDocIds: pipelinePreRunIds } = await consoleUploadToDataset(PIPELINE_DATASET_ID, file, mac, (p) => {
+          updateProgressBar(10 + p * 0.2);
+        }));
+      } catch (e) {
+        if (!isDifyExtractorPreviewError(e)) throw e;
+        console.warn('[Upload] dify_extractor 预览失败，自动降级为共享库直传:', e);
+        showUploadStatus('提取插件异常，已自动切换为直传模式继续上传…', 'loading');
+        ({ documentId: pipelineDocId, batch: pipelineBatch } = await uploadToDatasetWithRetry(PIPELINE_DATASET_ID, file, (p) => {
+          updateProgressBar(10 + p * 0.2);
+        }, 3));
+        pipelinePreRunIds = new Set<string>();
+      }
     } else {
       ({ documentId: pipelineDocId, batch: pipelineBatch } = await uploadToDataset(PIPELINE_DATASET_ID, file, (p) => {
         updateProgressBar(10 + p * 0.2);
@@ -2326,7 +2479,7 @@ async function handleFileUpload(file: File) {
       // 流水线分段为空，直接上传原文件到用户库
       console.warn('[Upload] Step5: 流水线分段为空，回退到直接上传原文件');
       showUploadStatus(`流水线未出分段，直接上传原文件到用户库…`, 'loading');
-      const { batch: rawBatch } = await uploadToDataset(userDatasetId, file);
+      const { batch: rawBatch } = await uploadToDatasetWithRetry(userDatasetId, file, undefined, 3);
       await waitForIndexing(userDatasetId, rawBatch);
       note = '原文件直传';
       console.log('[Upload] Step5兑底: 原文件已写入用户库');
@@ -2336,7 +2489,7 @@ async function handleFileUpload(file: File) {
     // 步骤 6：清理流水线临时文档
     fetch(`${DIFY_DATASET_API_BASE}/datasets/${PIPELINE_DATASET_ID}/documents/${pipelineDocId}`, {
       method: 'DELETE',
-      headers: { "Authorization": `Bearer ${DIFY_DATASET_API_KEY}` }
+      headers: buildDatasetHeaders()
     }).catch(() => {});
     updateProgressBar(100);
 
@@ -2350,8 +2503,28 @@ async function handleFileUpload(file: File) {
     }, 6000);
   } catch (error: any) {
     console.error('上传私有库失败:', error);
-    showUploadStatus(`❌ 上传失败：${error?.message || '未知错误'}`, 'error');
-    progressContainer.style.display = 'none';
+    // 最终兜底：若命中 dify_extractor/file-preview 500，自动尝试一次“原文件直传用户库”
+    if (userDatasetId && isDifyExtractorPreviewError(error)) {
+      try {
+        showUploadStatus('提取插件异常，正在执行紧急直传兜底…', 'loading');
+        updateProgressBar(60);
+        const { batch: emergencyBatch } = await uploadToDatasetWithRetry(userDatasetId, file, (p) => {
+          updateProgressBar(60 + p * 0.35);
+        }, 3);
+        await waitForIndexing(userDatasetId, emergencyBatch, (pct) => {
+          updateProgressBar(90 + pct * 0.1);
+        });
+        updateProgressBar(100);
+        showUploadStatus(`✅ 已存入固定知识库「${FIXED_PRIVATE_DATASET_NAME}」：${file.name}（extractor 异常，已紧急直传）`, 'success');
+      } catch (fallbackErr: any) {
+        console.error('紧急直传兜底失败:', fallbackErr);
+        showUploadStatus(`❌ 上传失败：${fallbackErr?.message || error?.message || '未知错误'}`, 'error');
+        progressContainer.style.display = 'none';
+      }
+    } else {
+      showUploadStatus(`❌ 上传失败：${error?.message || '未知错误'}`, 'error');
+      progressContainer.style.display = 'none';
+    }
   } finally {
     isPrivateUploadInProgress = false;
     updateUploadButtonState();
@@ -2762,7 +2935,24 @@ function displayQRCode(order: any, amount: number) {
   if (orderNumberDisplay) orderNumberDisplay.textContent = order.orderNumber;
   if (payAmountDisplay) payAmountDisplay.textContent = `¥${amount}`;
   
-  // 生成二维码（使用后端返回的微信支付codeUrl）
+  // mock 模式：直接自动触发支付，跳过二维码扫描步骤
+  if (order.isMockMode) {
+    qrcodeImage.innerHTML = '<p style="color:#1890ff; font-size:14px;">⏳ 测试模式，正在自动完成支付...</p>';
+    qrcodeContainer.style.display = 'block';
+    // 1秒后自动调用 mock-pay，模拟用户支付动作
+    setTimeout(async () => {
+      try {
+        await triggerMockPay(order.orderNumber);
+        await handlePaymentSuccess(order.orderNumber, amount, order.tokenAmount);
+      } catch (err: any) {
+        console.error('模拟支付失败', err);
+        showRechargeResult(`模拟支付失败：${err?.message || err}`, 'error');
+      }
+    }, 1000);
+    return;
+  }
+
+  // 真实支付模式：生成微信支付二维码
   const codeUrl = order.codeUrl;
   console.log('📱 微信支付codeUrl:', codeUrl);
   
@@ -2779,14 +2969,13 @@ function displayQRCode(order: any, amount: number) {
   // 显示二维码容器
   qrcodeContainer.style.display = 'block';
   
-  // 绑定模拟支付按钮
+  // 绑定模拟支付按钮（非 mock 模式下作为备用手动触发）
   if (simulateBtn) {
     const newSimulateBtn = simulateBtn.cloneNode(true) as HTMLElement;
     simulateBtn.parentNode?.replaceChild(newSimulateBtn, simulateBtn);
     
     newSimulateBtn.addEventListener('click', async () => {
       try {
-        // 调用后端模拟支付，完成订单入账
         await triggerMockPay(order.orderNumber);
         await handlePaymentSuccess(order.orderNumber, amount, order.tokenAmount);
       } catch (err: any) {
@@ -2865,15 +3054,24 @@ async function handlePaymentSuccess(orderNumber: string, amount: number, tokenAm
   const qrcodeContainer = document.getElementById('qrcode-container');
   if (qrcodeContainer) qrcodeContainer.style.display = 'none';
   
-  // 更新本地余额
-  try {
-    const account = (await getUserMac()).trim();
-    const newBalance = await getTokenBalance(account);
-    window.localStorage.setItem("proofread_token_balance", newBalance.toString());
-    console.log('余额已更新:', newBalance);
-    await refreshQuotaDisplays();
-  } catch (error) {
-    console.error('获取新余额失败:', error);
+  // 更新本地余额（重试3次确保获取到最新余额）
+  let balanceUpdated = false;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const account = (await getUserMac()).trim();
+      const newBalance = await getTokenBalance(account);
+      window.localStorage.setItem("proofread_token_balance", newBalance.toString());
+      console.log('余额已更新:', newBalance);
+      await refreshQuotaDisplays();
+      balanceUpdated = true;
+      break;
+    } catch (error) {
+      console.error(`获取新余额失败 (第${i + 1}次):`, error);
+      if (i < 2) await new Promise(r => setTimeout(r, 800));
+    }
+  }
+  if (!balanceUpdated) {
+    console.warn('余额刷新失败，将在返回主页后重新加载');
   }
   
   // 2秒后返回主页面
@@ -3171,6 +3369,31 @@ function isConcurrencyPressureError(reason: any): boolean {
   );
 }
 
+function normalizeNetworkErrorMessage(error: any): string {
+  const rawMessage = String(error?.message || error || '未知错误');
+  const msg = rawMessage.toLowerCase();
+  const backendBase = process.env.NODE_ENV === 'production'
+    ? 'https://www.md-yk.com'
+    : (process.env.BACKEND_API_URL || 'https://www.md-yk.com:4443');
+
+  if (
+    msg.includes('failed to fetch') ||
+    msg.includes('network error') ||
+    msg.includes('xhr network error') ||
+    msg.includes('xhr timeout') ||
+    msg.includes('typeerror: failed to fetch')
+  ) {
+    return [
+      '网络请求失败：当前无法连接业务后端或工作流代理。',
+      `请检查远程后端地址是否可用：${backendBase}`,
+      '若你正在本地调试，请确认 3000 端口由当前 `ProofRead - 副本 - word` 工程占用，而不是其他兄弟工程。',
+      `原始错误：${rawMessage}`
+    ].join('\n');
+  }
+
+  return rawMessage;
+}
+
 // 自适应并发执行器：默认并发 6，按错误率/耗时动态调节，最大不超过 maxConcurrency
 async function runWithAdaptiveConcurrency<T>(
   tasks: (() => Promise<T>)[],
@@ -3210,13 +3433,13 @@ async function runWithAdaptiveConcurrency<T>(
             currentConcurrency = Math.max(minConcurrency, currentConcurrency - 1);
             fastSuccessStreak = 0;
             console.warn(`[AdaptiveConcurrency] 触发降并发 -> ${currentConcurrency}`);
-          } else if (durationMs > 12000) {
+          } else if (durationMs > 25000) {
             currentConcurrency = Math.max(minConcurrency, currentConcurrency - 1);
             fastSuccessStreak = 0;
             console.log(`[AdaptiveConcurrency] 响应较慢(${durationMs}ms)，降并发 -> ${currentConcurrency}`);
-          } else if (durationMs < 4000 && settled.status === 'fulfilled') {
+          } else if (durationMs < 12000 && settled.status === 'fulfilled') {
             fastSuccessStreak++;
-            if (fastSuccessStreak >= 3 && currentConcurrency < maxConcurrency) {
+            if (fastSuccessStreak >= 2 && currentConcurrency < maxConcurrency) {
               currentConcurrency++;
               fastSuccessStreak = 0;
               console.log(`[AdaptiveConcurrency] 连续快速成功，升并发 -> ${currentConcurrency}`);
@@ -3257,7 +3480,8 @@ function appendDifyErrorToContainer(resultContainer: HTMLElement | null, err: an
 function appendDifyDataToContainer(
   resultContainer: HTMLElement | null,
   data: any,
-  onHighlight: (errorText: string) => void
+  onHighlight: (errorText: string) => void,
+  originalText?: string
 ): number {
   let hit = 0;
   if (!data) return hit;
@@ -3266,6 +3490,18 @@ function appendDifyDataToContainer(
   if (typeof rawAnswer === "string" && rawAnswer.trim() === "") {
     console.warn("Dify 返回空白字符串，跳过展示与解析");
     return hit;
+  }
+
+  // 过滤"无错误"响应：Dify 返回含 {{#context#}} 或明确表示无需修改的内容，不展示
+  if (typeof rawAnswer === "string") {
+    const a = rawAnswer.trim();
+    if (
+      a.includes('{{#context#}}') ||
+      /无需修改|无语法.*错误|保留原文|原文正确|原文内容即为正确|未发现.*错误|没有.*错误/.test(a)
+    ) {
+      console.log('[无错误过滤] 该句无问题，跳过展示:', a.slice(0, 80));
+      return hit;
+    }
   }
 
   let issues: DifyParsedResult[] = [];
@@ -3280,6 +3516,20 @@ function appendDifyDataToContainer(
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
+    });
+  }
+
+  // 原文存在性校验：过滤 RAG 反向误用结果
+  // 根因：Dify 知识库存有 "错误词 → 正确词" 规则，当原文包含"正确词"时，
+  // RAG 向量检索会命中该规则并召回，LLM 将规则里的"错误词"填入【原文】返回，
+  // 导致原文中根本不存在的词被报告为错误。过滤掉【原文】内容不在原文中出现的条目。
+  if (originalText && issues && issues.length > 0) {
+    issues = issues.filter((it) => {
+      const err = (it.error || "").trim();
+      if (!err) return true; // 无错误文本的保留（由后续逻辑处理）
+      if (originalText.includes(err)) return true;
+      console.log(`[RAG误用过滤] 【原文】"${err}" 在原文中不存在（知识库RAG反向命中），已丢弃`);
+      return false;
     });
   }
 
@@ -3438,7 +3688,16 @@ async function startFullScan() {
     // 每句单独发一次 API 请求，每句用唯一 user ID 避免 Dify 按 user 串行排队
     const scanSessionId = Date.now().toString(36);
     let completedCount = 0;
-    const difyTasks = sentences.map((s, idx) => async () => {
+
+    // ===== 单通道 10-Key 轮询：全部句子走 webpack proxy → Dify =====
+    const updateProgress = () => {
+      const percent = total > 0 ? Math.min(100, Math.round((completedCount / total) * 100)) : 0;
+      if (statusEl) statusEl.textContent = `正在审校 ${percent}%…`;
+      if (loadingStatus) loadingStatus.textContent = `正在审校 ${percent}%…`;
+      if (loadingProgress) loadingProgress.textContent = `已完成 ${completedCount}/${total} 句`;
+    };
+
+    const allTasks = sentences.map((s, idx) => async () => {
       const trimmed = (s || "").trim();
       if (!trimmed) return null;
       const t0 = Date.now();
@@ -3447,29 +3706,29 @@ async function startFullScan() {
       const t1 = Date.now();
       console.log(`[SCAN][${new Date(t1).toISOString()}] 第${idx+1}句 ← 收到响应，耗时 ${t1-t0}ms`);
       completedCount++;
-      const percent = total > 0 ? Math.min(100, Math.round((completedCount / total) * 100)) : 0;
-      if (statusEl) statusEl.textContent = `正在审校 ${percent}%…`;
-      if (loadingStatus) loadingStatus.textContent = `正在审校 ${percent}%…`;
-      if (loadingProgress) loadingProgress.textContent = `已完成 ${completedCount}/${total} 句`;
+      updateProgress();
       return data;
     });
-    await runWithConcurrencyLimit(
-      difyTasks,
+
+    await runWithAdaptiveConcurrency(
+      allTasks,
       DIFY_MAX_CONCURRENCY,
-      async (i, settled) => {
-        const s = (sentences[i] || "").trim();
+      async (idx, settled) => {
+        const s = (sentences[idx] || "").trim();
         if (!s) return;
         shown++;
         if (!settled || settled.status === 'rejected') {
           const err = (settled as PromiseRejectedResult)?.reason;
-          console.error("逐句调用 Dify 失败:", err);
+          console.error("Dify 审校失败:", err);
           appendDifyErrorToContainer(resultContainer, err);
           return;
         }
         const data = (settled as PromiseFulfilledResult<any>).value;
         if (data === null) return;
-        hit += appendDifyDataToContainer(resultContainer, data, collectHighlight);
-      }
+        hit += appendDifyDataToContainer(resultContainer, data, collectHighlight, s);
+      },
+      DIFY_INITIAL_CONCURRENCY,
+      DIFY_MIN_CONCURRENCY
     );
 
     // 先出结果，再批量高亮
@@ -3512,15 +3771,16 @@ async function startFullScan() {
       if (mainPage) mainPage.style.display = "block";
       return;
     }
+    const friendlyMessage = normalizeNetworkErrorMessage(e);
     if (statusEl) {
-      statusEl.textContent = `工作流执行失败: ${e?.message || e}${deductedChars > 0 ? `（本次已扣减 ${deductedChars.toLocaleString()} 字）` : ''}`;
+      statusEl.textContent = `工作流执行失败: ${friendlyMessage}${deductedChars > 0 ? `（本次已扣减 ${deductedChars.toLocaleString()} 字）` : ''}`;
       statusEl.style.color = "#c00";
     }
     if (loadingStatus) {
       loadingStatus.textContent = '全文审校失败';
     }
     if (loadingProgress) {
-      loadingProgress.textContent = e?.message || String(e);
+      loadingProgress.textContent = friendlyMessage;
     }
     if (mainPage) mainPage.style.display = "block";
   } finally {
@@ -3702,11 +3962,11 @@ async function callLLMForProofread(sentence: string): Promise<string> {
 }
 
 // -------- Dify Chat-Messages API Integration ---------
-// 通过后端API代理调用Dify，避免暴露API KEY
+// 通过 webpack proxy 统一调用 Dify，10 个 API Key 轮询，无需经过后端
 const DIFY_API_URL = resolveApiUrl('/api/dify/chat-messages');
-// 并发审校：全部句子同时并行，上限 50（10 key × 8 实例完全支撑）
-const DIFY_MAX_CONCURRENCY = 50;
-const DIFY_INITIAL_CONCURRENCY = 50;
+// 并发审校：10 个 key 支持更高并发，采用自适应调节
+const DIFY_MAX_CONCURRENCY = 10;
+const DIFY_INITIAL_CONCURRENCY = 6;
 const DIFY_MIN_CONCURRENCY = 2;
 const DIFY_BATCH_CHARS = 500;     // 每批最多字符数：约 8-10 句中文
 
@@ -3934,7 +4194,7 @@ async function startSelectionScan(selectedText: string) {
 
       const data = (settled as PromiseFulfilledResult<any>).value;
       if (data === null) return;
-      hit += appendDifyDataToContainer(resultContainer, data, collectHighlight);
+      hit += appendDifyDataToContainer(resultContainer, data, collectHighlight, s);
       },
       DIFY_INITIAL_CONCURRENCY,
       DIFY_MIN_CONCURRENCY
@@ -3990,8 +4250,9 @@ async function startSelectionScan(selectedText: string) {
     if (String(e?.message || '').startsWith('QUOTA_INSUFFICIENT:')) {
       return;
     }
+    const friendlyMessage = normalizeNetworkErrorMessage(e);
     const statusEl = document.getElementById("workflow-result");
-    if (statusEl) { statusEl.textContent = `审校失败: ${e?.message || e}${deductedChars > 0 ? `（本次已扣减 ${deductedChars.toLocaleString()} 字）` : ''}`; statusEl.style.color = '#c00'; }
+    if (statusEl) { statusEl.textContent = `审校失败: ${friendlyMessage}${deductedChars > 0 ? `（本次已扣减 ${deductedChars.toLocaleString()} 字）` : ''}`; statusEl.style.color = '#c00'; }
   } finally {
     // 恢复审校状态
     isProofreadingInProgress = false;

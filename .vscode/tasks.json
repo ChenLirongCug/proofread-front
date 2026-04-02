@@ -181,7 +181,7 @@
 		{
 			"label": "Backend: Install & Start",
 			"type": "shell",
-			"command": "cd ProofRead-Backend && npm install && npm run dev",
+			"command": "Set-Location ..\\ProofRead-Backend; npm install; npm run dev",
 			"group": "build"
 		}
 	]

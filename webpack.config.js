@@ -9,7 +9,7 @@ const path = require("path");
 const dotenv = require("dotenv");
 
 const urlDev = "https://localhost:3000/";
-const urlProd = "https://www.contoso.com/"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlProd = "https://www.md-yk.com/";
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -27,12 +27,24 @@ function loadEnvFileValues() {
   }
 }
 
+function loadBackendEnvFileValues() {
+  try {
+    const backendEnvPath = path.resolve(__dirname, "..", "ProofRead-Backend - 副本", ".env");
+    if (!fs.existsSync(backendEnvPath)) return {};
+    return dotenv.parse(fs.readFileSync(backendEnvPath));
+  } catch (error) {
+    console.warn("[Config] 读取后端 .env 文件失败:", error.message);
+    return {};
+  }
+}
+
 module.exports = async (env, options) => {
   // Load environment variables from .env file
   dotenv.config({ override: true });
   const envFileValues = loadEnvFileValues();
+  const backendEnvFileValues = loadBackendEnvFileValues();
   const getEnvValue = (name, fallback = "") => {
-    const value = envFileValues[name] ?? process.env[name] ?? fallback;
+    const value = envFileValues[name] ?? backendEnvFileValues[name] ?? process.env[name] ?? fallback;
     return typeof value === "string" ? value.trim() : value;
   };
   const backendApiUrl = getEnvValue('BACKEND_API_URL', 'http://localhost:3001');
@@ -137,9 +149,17 @@ module.exports = async (env, options) => {
           pathRewrite: { '^/api/dify/dataset': '/v1' },
           onProxyReq: (proxyReq, req, res) => {
             console.log('[Dataset Proxy] 请求:', req.method, req.url);
-            const datasetApiKey = getEnvValue('DIFY_DATASET_API_KEY', '');
+            const latestEnvValues = loadEnvFileValues();
+            const latestBackendEnvValues = loadBackendEnvFileValues();
+            const datasetApiKey =
+              (latestEnvValues['DIFY_DATASET_API_KEY'] || '').trim() ||
+              (latestBackendEnvValues['DIFY_DATASET_API_KEY'] || '').trim() ||
+              getEnvValue('DIFY_DATASET_API_KEY', '') ||
+              getEnvValue('DIFY_API_KEY', '');
             if (!datasetApiKey) {
               console.warn('[Dataset Proxy] 未配置 DIFY_DATASET_API_KEY，目标接口可能返回 401');
+            } else if (datasetApiKey.startsWith('app-')) {
+              console.warn('[Dataset Proxy] 当前使用的是 app- 前缀 Key，Dataset API 可能返回 401。请改用知识库 API Key（非 app-）。');
             }
             proxyReq.setHeader('Authorization', `Bearer ${datasetApiKey}`);
           },
@@ -151,7 +171,7 @@ module.exports = async (env, options) => {
         },
         // 其他 API 请求代理到后端
         {
-          context: ['/api/auth', '/api/token', '/api/payment', '/api/wxpay'],
+          context: ['/api/auth', '/api/token', '/api/payment', '/api/wxpay', '/api/system', '/api/debug', '/api/dify/batch-proofread', '/api/dify/backend-chat'],
           target: backendApiUrl,
           changeOrigin: true,
           secure: false,
@@ -188,6 +208,7 @@ module.exports = async (env, options) => {
         };
         const difyApiKeys = parseApiKeys();
         let difyKeyCursor = 0;
+        const allowDifyMockFallback = getEnvValue('DIFY_ALLOW_MOCK_FALLBACK', 'false').toLowerCase() === 'true';
 
         function pickRoundRobinKeys() {
           if (!difyApiKeys.length) return [];
@@ -254,7 +275,7 @@ module.exports = async (env, options) => {
               path: `${url.pathname}${url.search}`,
               method: req.method,
               headers,
-              timeout: 300000,
+              timeout: 25000,
             }, (proxyRes) => {
               const contentType = proxyRes.headers['content-type'] || '';
 
@@ -336,7 +357,7 @@ module.exports = async (env, options) => {
 
             proxyReq.on('error', reject);
             proxyReq.on('timeout', () => {
-              const err = new Error(`请求超时: ${targetUrl}`);
+              const err = new Error(`请求超时(25s): ${targetUrl}`);
               err.isTimeout = true;
               proxyReq.destroy(err);
             });
@@ -412,25 +433,46 @@ module.exports = async (env, options) => {
                   lastError = error;
                   const isConnRefused = error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND';
                   const isTimeout = error.isTimeout || /超时|timeout/i.test(error.message || '');
-                  if (!isConnRefused && !isTimeout) {
-                    console.warn(`[Dify Proxy] key #${k + 1} 请求失败（将继续尝试其他 key/目标）:`, error.message);
+                  if (isConnRefused) {
+                    // 连接拒绝：目标不可用，跳出整个 key 循环，直接尝试下一目标
+                    console.warn(`[Dify Proxy] ${isFallback ? '回退' : '主'}目标连接失败:`, error.message);
+                    break;
+                  }
+                  if (isTimeout) {
+                    // 超时：换下一个 key 重试
+                    console.warn(`[Dify Proxy] key #${k + 1} 超时，切换到下一个 key:`, error.message);
                     continue;
                   }
-                  console.warn(`[Dify Proxy] ${isFallback ? '回退' : '主'}目标连接失败:`, error.message);
+                  console.warn(`[Dify Proxy] key #${k + 1} 请求失败（将继续尝试其他 key/目标）:`, error.message);
+                  continue;
                 }
               }
             }
 
             console.error('[Dify Proxy] 所有目标均失败:', lastError?.message || '未知错误');
             const fallbackReason = lastError?.message || '未知错误';
-            const mockResponse = createDifyMockResponse(fallbackReason, bodyBuf);
-            res.writeHead(200, {
+            if (allowDifyMockFallback) {
+              const mockResponse = createDifyMockResponse(fallbackReason, bodyBuf);
+              res.writeHead(200, {
+                'Content-Type': 'application/json',
+                'Access-Control-Allow-Origin': '*',
+                'X-Dify-Target': 'mock-fallback',
+                'X-Dify-Fallback-Reason': encodeURIComponent(fallbackReason.slice(0, 120))
+              });
+              res.end(JSON.stringify(mockResponse));
+              return;
+            }
+
+            res.writeHead(502, {
               'Content-Type': 'application/json',
               'Access-Control-Allow-Origin': '*',
-              'X-Dify-Target': 'mock-fallback',
-              'X-Dify-Fallback-Reason': encodeURIComponent(fallbackReason.slice(0, 120))
+              'X-Dify-Target': 'all-targets-failed'
             });
-            res.end(JSON.stringify(mockResponse));
+            res.end(JSON.stringify({
+              error: 'Dify 上游不可用',
+              message: fallbackReason,
+              suggestion: '请检查 DIFY_WORKFLOW_URL、DIFY_API_KEYS、以及 Dify/Nginx 上游健康状态'
+            }));
           });
         };
   async function getDifyConsoleSession() {

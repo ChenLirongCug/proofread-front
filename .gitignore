@@ -3,3 +3,19 @@ dist/
 
 # Node modules folder
 node_modules/
+
+# Environment variables (contains API keys)
+.env
+.env.local
+.env.*.local
+
+# Python virtual environment
+.venv/
+
+# Temp scripts
+*.sh
+*.py
+fix_*.py
+patch_*.py
+test_*.py
+test_*.sh
